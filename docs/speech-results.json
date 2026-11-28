@@ -1,0 +1,898 @@
+{
+  "model": "small",
+  "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+  "platform": "Windows",
+  "compute": "int8",
+  "threads": 2,
+  "providers": {
+    "stt": {
+      "provider": "faster-whisper",
+      "model": "small",
+      "location": "local",
+      "status": "ready",
+      "recovery": "docker compose exec app python scripts/download-model.py --vosk && docker compose restart app"
+    },
+    "verifier": {
+      "provider": "Vosk",
+      "languages": {
+        "en": "ready",
+        "hi": "ready",
+        "kn": "single-engine"
+      }
+    },
+    "tts": {
+      "provider": "eSpeak NG",
+      "status": "ready",
+      "location": "local"
+    },
+    "version": "1.0.0"
+  },
+  "kind": "synthetic unless a case declares an audio path",
+  "by_locale": {
+    "en": {
+      "samples": 10,
+      "field_exact": {
+        "gross": [
+          5,
+          5
+        ],
+        "material": [
+          3,
+          3
+        ],
+        "rate": [
+          7,
+          7
+        ],
+        "tare": [
+          3,
+          3
+        ]
+      },
+      "parse_from_reference_errors": 0,
+      "clarification_candidates": 7,
+      "word_error_rate": 0.404,
+      "p50_ms": 4142,
+      "p95_ms": 14761
+    },
+    "hi": {
+      "samples": 10,
+      "field_exact": {
+        "gross": [
+          0,
+          5
+        ],
+        "material": [
+          1,
+          3
+        ],
+        "rate": [
+          0,
+          8
+        ],
+        "tare": [
+          0,
+          3
+        ]
+      },
+      "parse_from_reference_errors": 0,
+      "clarification_candidates": 10,
+      "word_error_rate": 0.896,
+      "p50_ms": 6212,
+      "p95_ms": 13548
+    },
+    "kn": {
+      "samples": 10,
+      "field_exact": {
+        "gross": [
+          0,
+          5
+        ],
+        "material": [
+          1,
+          3
+        ],
+        "rate": [
+          0,
+          8
+        ],
+        "tare": [
+          0,
+          3
+        ]
+      },
+      "parse_from_reference_errors": 0,
+      "clarification_candidates": 10,
+      "word_error_rate": 1.08,
+      "p50_ms": 42070,
+      "p95_ms": 53987
+    }
+  },
+  "samples": [
+    {
+      "id": "en-1",
+      "locale": "en",
+      "reference": "Paper twenty five kilos. Container two kilos. Rate twenty rupees.",
+      "expected": {
+        "material": "paper",
+        "gross": 25000,
+        "tare": 2000,
+        "rate": 2000
+      },
+      "active": null,
+      "noise": false,
+      "mixed": false,
+      "transcript": "Paper 25 kilos. Container 2 kilos. Rate 20 rupees.",
+      "recognized": {
+        "material": "paper",
+        "gross": 25000,
+        "tare": 2000,
+        "rate": 2000
+      },
+      "parse_reference": {
+        "material": "paper",
+        "gross": 25000,
+        "tare": 2000,
+        "rate": 2000
+      },
+      "millis": 14761,
+      "word_edits": 4,
+      "word_count": 10,
+      "needs_clarification": false,
+      "agreement": {
+        "verifier": "full-utterance",
+        "rate": "agreement"
+      }
+    },
+    {
+      "id": "en-2",
+      "locale": "en",
+      "reference": "Plastic fifteen kilos. Container one kilo. Rate thirty rupees.",
+      "expected": {
+        "material": "plastic",
+        "gross": 15000,
+        "tare": 1000,
+        "rate": 3000
+      },
+      "active": null,
+      "noise": false,
+      "mixed": false,
+      "transcript": "plastic 15 kilos container 1 kilo rate 30 rupees",
+      "recognized": {
+        "material": "plastic",
+        "gross": 15000,
+        "tare": 1000,
+        "rate": 3000
+      },
+      "parse_reference": {
+        "material": "plastic",
+        "gross": 15000,
+        "tare": 1000,
+        "rate": 3000
+      },
+      "millis": 7203,
+      "word_edits": 3,
+      "word_count": 9,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "full-utterance",
+        "gross": "agreement",
+        "tare": "agreement",
+        "rate": "disagreement"
+      }
+    },
+    {
+      "id": "en-3",
+      "locale": "en",
+      "reference": "No. Rate eighteen rupees, not twenty.",
+      "expected": {
+        "rate": 1800
+      },
+      "active": "rate",
+      "noise": false,
+      "mixed": false,
+      "transcript": "No. Rate 18 rupees, not 20.",
+      "recognized": {
+        "rate": 1800
+      },
+      "parse_reference": {
+        "rate": 1800
+      },
+      "millis": 4531,
+      "word_edits": 2,
+      "word_count": 6,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "applied",
+        "rate": "disagreement"
+      }
+    },
+    {
+      "id": "en-4",
+      "locale": "en",
+      "reference": "Rate fifteen rupees.",
+      "expected": {
+        "rate": 1500
+      },
+      "active": "rate",
+      "noise": false,
+      "mixed": false,
+      "transcript": "rate 15 rupees",
+      "recognized": {
+        "rate": 1500
+      },
+      "parse_reference": {
+        "rate": 1500
+      },
+      "millis": 4229,
+      "word_edits": 1,
+      "word_count": 3,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "applied",
+        "rate": "disagreement"
+      }
+    },
+    {
+      "id": "en-5",
+      "locale": "en",
+      "reference": "Rate fifty rupees.",
+      "expected": {
+        "rate": 5000
+      },
+      "active": "rate",
+      "noise": true,
+      "mixed": false,
+      "transcript": "rate 50 rupees",
+      "recognized": {
+        "rate": 5000
+      },
+      "parse_reference": {
+        "rate": 5000
+      },
+      "millis": 3660,
+      "word_edits": 1,
+      "word_count": 3,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "applied",
+        "rate": "single-candidate"
+      }
+    },
+    {
+      "id": "en-6",
+      "locale": "en",
+      "reference": "Gross weight fourteen kilograms.",
+      "expected": {
+        "gross": 14000
+      },
+      "active": "gross",
+      "noise": false,
+      "mixed": false,
+      "transcript": "gross weight 14 kilograms",
+      "recognized": {
+        "gross": 14000
+      },
+      "parse_reference": {
+        "gross": 14000
+      },
+      "millis": 3883,
+      "word_edits": 1,
+      "word_count": 4,
+      "needs_clarification": false,
+      "agreement": {
+        "verifier": "applied",
+        "gross": "agreement"
+      }
+    },
+    {
+      "id": "en-7",
+      "locale": "en",
+      "reference": "Gross weight forty kilograms.",
+      "expected": {
+        "gross": 40000
+      },
+      "active": "gross",
+      "noise": true,
+      "mixed": false,
+      "transcript": "gross weight 40kg",
+      "recognized": {
+        "gross": 40000
+      },
+      "parse_reference": {
+        "gross": 40000
+      },
+      "millis": 4055,
+      "word_edits": 2,
+      "word_count": 4,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "applied",
+        "gross": "weak-primary"
+      }
+    },
+    {
+      "id": "en-8",
+      "locale": "en",
+      "reference": "Rate sixteen rupees.",
+      "expected": {
+        "rate": 1600
+      },
+      "active": "rate",
+      "noise": true,
+      "mixed": false,
+      "transcript": "rate 16 rupees",
+      "recognized": {
+        "rate": 1600
+      },
+      "parse_reference": {
+        "rate": 1600
+      },
+      "millis": 3866,
+      "word_edits": 1,
+      "word_count": 3,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "applied",
+        "rate": "single-candidate"
+      }
+    },
+    {
+      "id": "en-9",
+      "locale": "en",
+      "reference": "Rate sixty rupees.",
+      "expected": {
+        "rate": 6000
+      },
+      "active": "rate",
+      "noise": false,
+      "mixed": false,
+      "transcript": "rate 60 rupees",
+      "recognized": {
+        "rate": 6000
+      },
+      "parse_reference": {
+        "rate": 6000
+      },
+      "millis": 3747,
+      "word_edits": 1,
+      "word_count": 3,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "applied",
+        "rate": "disagreement"
+      }
+    },
+    {
+      "id": "en-10",
+      "locale": "en",
+      "reference": "Paper twenty five kilos. Container two kilos.",
+      "expected": {
+        "material": "paper",
+        "gross": 25000,
+        "tare": 2000
+      },
+      "active": null,
+      "noise": true,
+      "mixed": false,
+      "transcript": "Paper 25 kilo. Container 2 kilo.",
+      "recognized": {
+        "material": "paper",
+        "gross": 25000,
+        "tare": 2000
+      },
+      "parse_reference": {
+        "material": "paper",
+        "gross": 25000,
+        "tare": 2000
+      },
+      "millis": 4601,
+      "word_edits": 5,
+      "word_count": 7,
+      "needs_clarification": false,
+      "agreement": {
+        "verifier": "full-utterance"
+      }
+    },
+    {
+      "id": "hi-1",
+      "locale": "hi",
+      "reference": "प्लास्टिक पंद्रह किलो। डिब्बा एक किलो। भाव तीस रुपये।",
+      "expected": {
+        "material": "plastic",
+        "gross": 15000,
+        "tare": 1000,
+        "rate": 3000
+      },
+      "active": null,
+      "noise": false,
+      "mixed": false,
+      "transcript": "प्लास्विक पन्ड़ख किलो विद्भाएक किलो पाँ ती स्लुप्ये",
+      "recognized": {},
+      "parse_reference": {
+        "material": "plastic",
+        "gross": 15000,
+        "tare": 1000,
+        "rate": 3000
+      },
+      "millis": 13548,
+      "word_edits": 7,
+      "word_count": 9,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "full-utterance"
+      }
+    },
+    {
+      "id": "hi-2",
+      "locale": "hi",
+      "reference": "कागज़ पच्चीस किलो। डिब्बा दो किलो। भाव बीस रुपये।",
+      "expected": {
+        "material": "paper",
+        "gross": 25000,
+        "tare": 2000,
+        "rate": 2000
+      },
+      "active": null,
+      "noise": false,
+      "mixed": false,
+      "transcript": "कादोस्प्छीस्किलो विद्ठादो चिलो पाँ पी स्लुब ये",
+      "recognized": {},
+      "parse_reference": {
+        "material": "paper",
+        "gross": 25000,
+        "tare": 2000,
+        "rate": 2000
+      },
+      "millis": 13325,
+      "word_edits": 9,
+      "word_count": 9,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "full-utterance"
+      }
+    },
+    {
+      "id": "hi-3",
+      "locale": "hi",
+      "reference": "भाव अठारह रुपये।",
+      "expected": {
+        "rate": 1800
+      },
+      "active": "rate",
+      "noise": false,
+      "mixed": false,
+      "transcript": "बाम तारे फ्लुप्ये",
+      "recognized": {},
+      "parse_reference": {
+        "rate": 1800
+      },
+      "millis": 5686,
+      "word_edits": 3,
+      "word_count": 3,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "applied"
+      }
+    },
+    {
+      "id": "hi-4",
+      "locale": "hi",
+      "reference": "भाव पंद्रह रुपये।",
+      "expected": {
+        "rate": 1500
+      },
+      "active": "rate",
+      "noise": false,
+      "mixed": false,
+      "transcript": "आपन्ड़़ुप्ये",
+      "recognized": {},
+      "parse_reference": {
+        "rate": 1500
+      },
+      "millis": 5941,
+      "word_edits": 3,
+      "word_count": 3,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "applied"
+      }
+    },
+    {
+      "id": "hi-5",
+      "locale": "hi",
+      "reference": "भाव पचास रुपये।",
+      "expected": {
+        "rate": 5000
+      },
+      "active": "rate",
+      "noise": true,
+      "mixed": false,
+      "transcript": "मां पचा स्लुप्ये",
+      "recognized": {},
+      "parse_reference": {
+        "rate": 5000
+      },
+      "millis": 6353,
+      "word_edits": 3,
+      "word_count": 3,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "applied"
+      }
+    },
+    {
+      "id": "hi-6",
+      "locale": "hi",
+      "reference": "कुल चौदह किलो।",
+      "expected": {
+        "gross": 14000
+      },
+      "active": "gross",
+      "noise": false,
+      "mixed": false,
+      "transcript": "कुल चाड़ किलो!",
+      "recognized": {},
+      "parse_reference": {
+        "gross": 14000
+      },
+      "millis": 6170,
+      "word_edits": 1,
+      "word_count": 3,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "applied"
+      }
+    },
+    {
+      "id": "hi-7",
+      "locale": "hi",
+      "reference": "कुल चालीस किलो।",
+      "expected": {
+        "gross": 40000
+      },
+      "active": "gross",
+      "noise": true,
+      "mixed": false,
+      "transcript": "तुल चाली स्किलो",
+      "recognized": {},
+      "parse_reference": {
+        "gross": 40000
+      },
+      "millis": 6253,
+      "word_edits": 3,
+      "word_count": 3,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "applied"
+      }
+    },
+    {
+      "id": "hi-8",
+      "locale": "hi",
+      "reference": "भाव सोलह रुपये।",
+      "expected": {
+        "rate": 1600
+      },
+      "active": "rate",
+      "noise": true,
+      "mixed": false,
+      "transcript": "मां सो ज़ब येज़।",
+      "recognized": {},
+      "parse_reference": {
+        "rate": 1600
+      },
+      "millis": 6023,
+      "word_edits": 4,
+      "word_count": 3,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "applied"
+      }
+    },
+    {
+      "id": "hi-9",
+      "locale": "hi",
+      "reference": "भाव साठ रुपये।",
+      "expected": {
+        "rate": 6000
+      },
+      "active": "rate",
+      "noise": false,
+      "mixed": false,
+      "transcript": "बाम साच्रुब्ये",
+      "recognized": {},
+      "parse_reference": {
+        "rate": 6000
+      },
+      "millis": 4538,
+      "word_edits": 3,
+      "word_count": 3,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "applied"
+      }
+    },
+    {
+      "id": "hi-10",
+      "locale": "hi",
+      "reference": "Plastic पंद्रह किलो। डब्बा एक किलो। Rate तीस रुपये।",
+      "expected": {
+        "material": "plastic",
+        "gross": 15000,
+        "tare": 1000,
+        "rate": 3000
+      },
+      "active": null,
+      "noise": true,
+      "mixed": true,
+      "transcript": "प्लास्टिक पंड़ा किलो, राम बाएक किलो, रइत दी� ब्रुब्येः",
+      "recognized": {
+        "material": "plastic"
+      },
+      "parse_reference": {
+        "material": "plastic",
+        "gross": 15000,
+        "tare": 1000,
+        "rate": 3000
+      },
+      "millis": 10285,
+      "word_edits": 7,
+      "word_count": 9,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "full-utterance"
+      }
+    },
+    {
+      "id": "kn-1",
+      "locale": "kn",
+      "reference": "ಕಾಗದ ಇಪ್ಪತ್ತೈದು ಕಿಲೋ. ಡಬ್ಬಾ ಎರಡು ಕಿಲೋ. ದರ ಇಪ್ಪತ್ತು ರೂಪಾಯಿ.",
+      "expected": {
+        "material": "paper",
+        "gross": 25000,
+        "tare": 2000,
+        "rate": 2000
+      },
+      "active": null,
+      "noise": false,
+      "mixed": false,
+      "transcript": "ಕಮರಿನುರತರುಡಿನು ಫರಿನಿ ಬರಂವರ",
+      "recognized": {},
+      "parse_reference": {
+        "material": "paper",
+        "gross": 25000,
+        "tare": 2000,
+        "rate": 2000
+      },
+      "millis": 48225,
+      "word_edits": 9,
+      "word_count": 9,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "unavailable"
+      }
+    },
+    {
+      "id": "kn-2",
+      "locale": "kn",
+      "reference": "ಪ್ಲಾಸ್ಟಿಕ್ ಹದಿನೈದು ಕಿಲೋ. ಡಬ್ಬಾ ಒಂದು ಕಿಲೋ. ದರ ಮೂವತ್ತು ರೂಪಾಯಿ.",
+      "expected": {
+        "material": "plastic",
+        "gross": 15000,
+        "tare": 1000,
+        "rate": 3000
+      },
+      "active": null,
+      "noise": false,
+      "mixed": false,
+      "transcript": "प्लास्टिक हा दियाए तुकिलो ಥಾರಿಲಿಲಿಲಿಲಿಲಿಲಿಲಿಲಿಲಿಲ�",
+      "recognized": {
+        "material": "plastic"
+      },
+      "parse_reference": {
+        "material": "plastic",
+        "gross": 15000,
+        "tare": 1000,
+        "rate": 3000
+      },
+      "millis": 36056,
+      "word_edits": 9,
+      "word_count": 9,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "unavailable"
+      }
+    },
+    {
+      "id": "kn-3",
+      "locale": "kn",
+      "reference": "ದರ ಹದಿನೆಂಟು ರೂಪಾಯಿ.",
+      "expected": {
+        "rate": 1800
+      },
+      "active": "rate",
+      "noise": false,
+      "mixed": false,
+      "transcript": "ಕಾರಿಯಾರಿರಿಲಿಲಿಲಿಲಿಲಿಲಿಲಿ",
+      "recognized": {},
+      "parse_reference": {
+        "rate": 1800
+      },
+      "millis": 28344,
+      "word_edits": 3,
+      "word_count": 3,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "unavailable"
+      }
+    },
+    {
+      "id": "kn-4",
+      "locale": "kn",
+      "reference": "ದರ ಹದಿನೈದು ರೂಪಾಯಿ.",
+      "expected": {
+        "rate": 1500
+      },
+      "active": "rate",
+      "noise": false,
+      "mixed": false,
+      "transcript": "भड़ाखा दि अिडवो लोपाई",
+      "recognized": {},
+      "parse_reference": {
+        "rate": 1500
+      },
+      "millis": 28754,
+      "word_edits": 4,
+      "word_count": 3,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "unavailable"
+      }
+    },
+    {
+      "id": "kn-5",
+      "locale": "kn",
+      "reference": "ದರ ಐವತ್ತು ರೂಪಾಯಿ.",
+      "expected": {
+        "rate": 5000
+      },
+      "active": "rate",
+      "noise": true,
+      "mixed": false,
+      "transcript": "ಕಾರನಿಯಾಯಿತಿತರಿಯಾಯಾಯಿತಿತಿ",
+      "recognized": {},
+      "parse_reference": {
+        "rate": 5000
+      },
+      "millis": 53987,
+      "word_edits": 3,
+      "word_count": 3,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "unavailable"
+      }
+    },
+    {
+      "id": "kn-6",
+      "locale": "kn",
+      "reference": "ಒಟ್ಟು ತೂಕ ಹದಿನಾಲ್ಕು ಕಿಲೋ.",
+      "expected": {
+        "gross": 14000
+      },
+      "active": "gross",
+      "noise": false,
+      "mixed": false,
+      "transcript": "ಸಾರಿಲಾಯಾಙಿರಂತಿಲಿತರಿಲಿಲಿತ",
+      "recognized": {},
+      "parse_reference": {
+        "gross": 14000
+      },
+      "millis": 48435,
+      "word_edits": 4,
+      "word_count": 4,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "unavailable"
+      }
+    },
+    {
+      "id": "kn-7",
+      "locale": "kn",
+      "reference": "ಒಟ್ಟು ತೂಕ ನಲವತ್ತು ಕಿಲೋ.",
+      "expected": {
+        "gross": 40000
+      },
+      "active": "gross",
+      "noise": true,
+      "mixed": false,
+      "transcript": "ulifos taraf taraf taraf taraf taraf",
+      "recognized": {},
+      "parse_reference": {
+        "gross": 40000
+      },
+      "millis": 26416,
+      "word_edits": 6,
+      "word_count": 4,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "unavailable"
+      }
+    },
+    {
+      "id": "kn-8",
+      "locale": "kn",
+      "reference": "ದರ ಹದಿನಾರು ರೂಪಾಯಿ.",
+      "expected": {
+        "rate": 1600
+      },
+      "active": "rate",
+      "noise": true,
+      "mixed": false,
+      "transcript": "ಕಾರಿಕಾತಾತಾಯಾತಿತಾತಾತಾತಾತಾ",
+      "recognized": {},
+      "parse_reference": {
+        "rate": 1600
+      },
+      "millis": 33459,
+      "word_edits": 3,
+      "word_count": 3,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "unavailable"
+      }
+    },
+    {
+      "id": "kn-9",
+      "locale": "kn",
+      "reference": "ದರ ಅರವತ್ತು ರೂಪಾಯಿ.",
+      "expected": {
+        "rate": 6000
+      },
+      "active": "rate",
+      "noise": false,
+      "mixed": false,
+      "transcript": "ूःट्वाई ूःट्वाई ूःट्वाई ूःट्�",
+      "recognized": {},
+      "parse_reference": {
+        "rate": 6000
+      },
+      "millis": 48084,
+      "word_edits": 4,
+      "word_count": 3,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "unavailable"
+      }
+    },
+    {
+      "id": "kn-10",
+      "locale": "kn",
+      "reference": "Paper ಇಪ್ಪತ್ತೈದು kilo. ಡಬ್ಬಾ ಎರಡು kilo. Rate ಇಪ್ಪತ್ತು ರೂಪಾಯಿ.",
+      "expected": {
+        "material": "paper",
+        "gross": 25000,
+        "tare": 2000,
+        "rate": 2000
+      },
+      "active": null,
+      "noise": true,
+      "mixed": true,
+      "transcript": "ಸಾಡಾರಾರಿರಾಕಿಂವಿಂದಿ ಕಾರಿದಿ ಸಾರಿಕರಿಕಿಕಾಕಿಕಿಕಾಕಿಕಿಕಿಕ",
+      "recognized": {},
+      "parse_reference": {
+        "material": "paper",
+        "gross": 25000,
+        "tare": 2000,
+        "rate": 2000
+      },
+      "millis": 51127,
+      "word_edits": 9,
+      "word_count": 9,
+      "needs_clarification": true,
+      "agreement": {
+        "verifier": "unavailable"
+      }
+    }
+  ]
+}

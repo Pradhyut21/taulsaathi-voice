@@ -1,0 +1,39 @@
+# Submission checklist
+
+| ID | Status | Evidence or remaining check |
+| --- | --- | --- |
+| H1 | NOT TESTED | Real local recognition and readback were tested using synthetic audio. Complete the full correction and confirmation with a person speaking into the physical microphone. The regional-language results are in [speech evaluation](evaluation.md). |
+| H2 | NOT TESTED | The source has a local Git history. Publish it to a public GitHub repository and verify access signed out. |
+| H3 | NOT TESTED | The root Compose file and Dockerfile are included and Compose YAML parsed. Docker and WSL were unavailable on the test host. Run the exact build command from a clean clone on a second machine. |
+| H4 | PASS | The production React output and API served on port 3000 under the local Python process. |
+| H5 | PASS | Booted without an API key, account or GPU. Downloaded public speech models anonymously and ran the app using local inference. |
+| H6 | PASS | No `.env` file was present for the local startup. Compose supplies defaults and the repository includes `.env.example`. |
+| H7 | PASS | The shipped providers require no API key. The missing-model state was exercised and the labeled demo still worked. |
+| H8 | PASS | The local commits contain about 2,500 nonblank application lines across the Python and React source, excluding generated files, locks and tests. |
+| H9 | NOT TESTED | The [2:45 demo script](demo-script.md) is ready. Record the live app and upload a public or unlisted video no longer than 3:00. Test access signed out. |
+| H10 | PASS | [Eight-slide PDF](pitch-deck.pdf) rendered and its text was extracted, including the problem, solution, audience, estimate, voice dependencies, fallback and launch plan. |
+| H11 | PASS | The local app started with cached weights and Hugging Face offline mode enabled. A live hosting link is unnecessary. The Compose deployment still needs H3 evidence. |
+| H12 | PASS | [Dependency notices](../THIRD_PARTY_NOTICES.md) and [synthetic fixture license](../fixtures/audio/LICENSE.md) are included. |
+
+## Implementation verification
+
+- 38 Python API and engine tests passed. They cover revision binding, missing values, numeric conflicts, precision, receipt immutability, concurrent confirmation, demo isolation, persistence and text extraction from receipts.
+- Three Vitest checks, the clean lockfile install, the production React build and the TypeScript check passed. Four browser checks passed for the mobile workspace, microphone denial, correction, ambiguity and receipt download.
+- Local HTTP smoke test passed with speech models missing. It loaded the production home screen, ran the explicitly simulated ₹460 → ₹414 correction, confirmed revision 2 and downloaded a PDF. The same receipt survived a server restart.
+- The recorded English flow used real faster-whisper and Vosk inference on synthetic clips. Whisper heard ₹18 and Vosk heard ₹14. The app held the draft, resolved the rate after repeated digits, read back ₹414 and confirmed revision 2 from a repeated standalone spoken reply. The PDF response was verified. No human-microphone test is claimed.
+- [Measured 30-clip synthetic speech benchmark](evaluation.md). A synthetic clip tests the ASR implementation while leaving field usability with Kannada and Hindi speakers for future evaluation.
+
+## Repository layout
+
+```text
+backend/app/       Voice, parser, calculator, SQLite, API and receipts
+backend/tests/     Python workflow, parser and arithmetic tests
+frontend/src/      Responsive React workspace and receipt views
+frontend/e2e/      Browser acceptance tests
+fixtures/audio/   Synthetic speech used by real model tests
+benchmarks/       Corpus manifest and evaluation runner
+scripts/          Local startup, model download, smoke tests and PDF generator
+docs/             Deck, screenshots, architecture, evidence and launch plan
+```
+
+Judge startup is `docker compose up --build`. Open `http://localhost:3000`.
