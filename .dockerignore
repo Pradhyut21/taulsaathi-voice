@@ -1,0 +1,14 @@
+.git
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/.venv
+**/.runtime
+**/test-results
+**/playwright-report
+data
+model-cache
+.env
+docs
+benchmarks

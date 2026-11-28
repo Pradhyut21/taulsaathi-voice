@@ -1,0 +1,29 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        PRELOAD_MODELS: ${PRELOAD_MODELS:-true}
+    ports:
+      - "3000:3000"
+    environment:
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+      WHISPER_COMPUTE_TYPE: ${WHISPER_COMPUTE_TYPE:-int8}
+      STT_CPU_THREADS: ${STT_CPU_THREADS:-4}
+      VOSK_ENABLED: ${VOSK_ENABLED:-true}
+      WORD_PROB_THRESHOLD: ${WORD_PROB_THRESHOLD:-0.6}
+      ASR_TIMEOUT_SECONDS: ${ASR_TIMEOUT_SECONDS:-50}
+      MAX_AUDIO_MB: ${MAX_AUDIO_MB:-5}
+    volumes:
+      - taulsaathi-data:/data
+      - taulsaathi-models:/models-cache
+    stop_grace_period: 15s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
+volumes:
+  taulsaathi-data:
+  taulsaathi-models:

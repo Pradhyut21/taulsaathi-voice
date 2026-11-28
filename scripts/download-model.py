@@ -1,0 +1,89 @@
+"""Download public, pinned model artifacts outside the Git tree."""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import tempfile
+import urllib.request
+import zipfile
+
+from huggingface_hub import snapshot_download
+
+WHISPER = {
+    "small": ("Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120"),
+    "base": ("Systran/faster-whisper-base", "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66"),
+    "kannada": ("itsskofficial/livewhisper-kn-medium", "029beb6ca293362506b491afc2c85cd860b6fed3"),
+}
+VOSK = {
+    "vosk-model-small-en-in-0.4": "20663dcac4d5cb783a579c54d98339344a688e4ec6e1b4a4b059fd1235454cc7",
+    "vosk-model-small-hi-0.22": "7c50a10866889f0ac21d912c20537a055a597ed09fc1d3e5bcd798f9f0017e48",
+}
+FILES = ("config.json", "model.bin", "tokenizer.json")
+
+
+def whisper(key: str, root: Path):
+    target = root / key
+    if all((target / name).is_file() for name in FILES):
+        return
+    repo, revision = WHISPER[key]
+    with tempfile.TemporaryDirectory(dir=root) as scratch:
+        snapshot_download(repo_id=repo, revision=revision, local_dir=scratch, token=False,
+                          allow_patterns=["*.json", "*.txt", "model.bin"], max_workers=3)
+        source = Path(scratch)
+        if not all((source / name).is_file() for name in FILES):
+            raise RuntimeError("Whisper snapshot is missing required artifacts.")
+        target.mkdir(exist_ok=True)
+        for file in source.iterdir():
+            if file.is_file():
+                shutil.move(str(file), target / file.name)
+
+
+def vosk(key: str, root: Path):
+    if (root / key / "am" / "final.mdl").is_file():
+        return
+    with tempfile.TemporaryDirectory(dir=root) as scratch:
+        zip_path = Path(scratch) / "vosk.zip"
+        request = urllib.request.Request(f"https://alphacephei.com/vosk/models/{key}.zip")
+        with urllib.request.urlopen(request, timeout=25) as response, zip_path.open("wb") as archive:
+            shutil.copyfileobj(response, archive)
+        with zip_path.open("rb") as archive:
+            digest = hashlib.file_digest(archive, "sha256").hexdigest()
+        expected = VOSK[key]
+        if expected and digest != expected:
+            raise RuntimeError(f"Unexpected checksum for {key}: {digest}")
+        with zipfile.ZipFile(zip_path) as archive:
+            for member in archive.infolist():
+                local = Path(member.filename)
+                if local.is_absolute() or ".." in local.parts or not local.parts or local.parts[0] != key:
+                    raise RuntimeError("Invalid model archive path.")
+            archive.extractall(scratch)
+        shutil.move(str(Path(scratch) / key), root / key)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cache", default=os.environ.get("MODEL_CACHE", "model-cache"), type=Path)
+    parser.add_argument("--model", choices=("base", "small"), default="small")
+    parser.add_argument("--kannada", action="store_true")
+    parser.add_argument("--vosk", action="store_true")
+    parser.add_argument("--vosk-only", action="store_true")
+    parser.add_argument("--allow-missing", action="store_true")
+    args = parser.parse_args()
+    args.cache.mkdir(parents=True, exist_ok=True)
+    jobs = [] if args.vosk_only else [(whisper, "kannada" if args.kannada else args.model)]
+    if args.vosk or args.vosk_only:
+        jobs.extend((vosk, key) for key in VOSK)
+    for loader, key in jobs:
+        try:
+            loader(key, args.cache)
+            print(f"Model available: {key}")
+        except Exception as error:
+            print(f"Model unavailable: {key}: {error}")
+            if not args.allow_missing:
+                raise
+
+
+if __name__ == "__main__":
+    main()
+
