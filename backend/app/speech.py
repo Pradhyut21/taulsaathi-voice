@@ -144,12 +144,18 @@ class Speech:
             pcm, samples = decode(data, self.ffmpeg)
             import numpy as np
             audio = np.asarray(samples, dtype=np.float32) / 32768.0
-            segments, _ = self.primary.transcribe(
-                audio, language=locale, task="transcribe", vad_filter=True, beam_size=3,
-                word_timestamps=True, condition_on_previous_text=False, max_new_tokens=96,
-                vad_parameters={"min_silence_duration_ms": 500},
-            )
-            output = list(segments)
+            try:
+                segments, _ = self.primary.transcribe(
+                    audio, language=locale, task="transcribe", vad_filter=True, beam_size=3,
+                    word_timestamps=True, condition_on_previous_text=False, max_new_tokens=96,
+                    vad_parameters={"min_silence_duration_ms": 500},
+                )
+                output = list(segments)
+            except RuntimeError as error:
+                if any(marker in str(error).casefold() for marker in ("allocat", "memory", "bad_alloc")):
+                    raise Problem(503, "SPEECH_MEMORY", "The local speech model ran out of memory.",
+                                  "Close memory-heavy apps or try the smaller base model.") from None
+                raise
             text = " ".join(segment.text.strip() for segment in output).strip()
             if not text:
                 raise AudioIssue("silence")

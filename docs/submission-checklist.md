@@ -19,6 +19,7 @@
 
 - 38 Python API and engine tests passed. They cover revision binding, missing values, numeric conflicts, precision, receipt immutability, concurrent confirmation, demo isolation, persistence and text extraction from receipts.
 - Three Vitest checks, the clean lockfile install, the production React build and the TypeScript check passed. Four browser checks passed for the mobile workspace, microphone denial, correction, ambiguity and receipt download.
+- A separate Chromium run passed the full recorded English flow with one inference thread and external browser requests blocked. A higher-thread run on this host hit local inference errors.
 - Local HTTP smoke test passed with speech models missing. It loaded the production home screen, ran the explicitly simulated ₹460 → ₹414 correction, confirmed revision 2 and downloaded a PDF. The same receipt survived a server restart.
 - The recorded English flow used real faster-whisper and Vosk inference on synthetic clips. Whisper heard ₹18 and Vosk heard ₹14. The app held the draft, resolved the rate after repeated digits, read back ₹414 and confirmed revision 2 from a repeated standalone spoken reply. The PDF response was verified. No human-microphone test is claimed.
 - [Measured 30-clip synthetic speech benchmark](evaluation.md). A synthetic clip tests the ASR implementation while leaving field usability with Kannada and Hindi speakers for future evaluation.
