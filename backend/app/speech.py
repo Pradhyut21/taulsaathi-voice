@@ -8,7 +8,7 @@ import subprocess
 from threading import Lock, Thread
 
 from .config import Config
-from .parser import FIELDS, NUMERIC_FIELDS, parse, tokens
+from .parser import FIELDS, NUMERIC_FIELDS, NUMBER, digit, parse, tokens
 from .store import Problem
 
 SAMPLE_RATE = 16000
@@ -187,6 +187,13 @@ class Speech:
         return result.stdout
 
 
+def digit_count(spans: list[str]) -> int:
+    # A decoder that hears only "one" did not provide a full alternative for "one eight".
+    words = " ".join(spans).split()
+    return sum(len(word.replace(".", "")) if NUMBER.fullmatch(word) else int(digit(word) is not None)
+               for word in words)
+
+
 def compare(recognition: Recognition, active: str | None, digits_mode: bool, threshold: float) -> tuple[dict, dict]:
     primary = parse(recognition.text, active, digits_mode=digits_mode)
     if primary.intent == "confirm" and any(confidence < threshold for _, confidence in recognition.words):
@@ -208,13 +215,16 @@ def compare(recognition: Recognition, active: str | None, digits_mode: bool, thr
                   field in NUMERIC_FIELDS and primary.units.get(field) == second.units.get(field) and
                   (field != "gross" or ("material" in second.values and "tare" in second.values)))
         if targeted or mapped:
+            if (digits_mode and other is not None and other != value
+                    and digit_count(second.spans.get(field, [])) < digit_count(primary.spans.get(field, []))):
+                other = None
             if other is not None and other != value and field not in second.issues:
                 forced[field] = {"reason": "conflict", "values": [value, other]}
                 outcomes[field] = "disagreement"
             elif other is None or field in second.issues:
                 if not digits_mode:
                     forced[field] = {"reason": "single"}
-                outcomes[field] = "single-candidate"
+                outcomes[field] = "digit-readback" if digits_mode else "single-candidate"
             else:
                 outcomes[field] = "agreement"
         if weak and field not in forced:

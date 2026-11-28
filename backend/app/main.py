@@ -2,6 +2,7 @@ import asyncio
 from contextlib import asynccontextmanager
 from datetime import datetime
 import json
+import logging
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -22,6 +23,7 @@ from .store import Problem, Store, json_text
 
 Locale = Literal["en", "kn", "hi"]
 Mode = Literal["live", "recorded", "demo", "manual"]
+LOGGER = logging.getLogger(__name__)
 
 
 class NewTransaction(BaseModel):
@@ -55,6 +57,8 @@ class Settings(BaseModel):
 SAMPLES = {
     "en-paper": ("en", "Paper · 25 kg, 2 kg container, ₹20/kg"),
     "en-correction": ("en", "Correction · ₹18/kg"),
+    "en-rate-eighteen": ("en", "Clarify rate · Eighteen rupees"),
+    "en-rate-digits": ("en", "Clarify rate · One, eight"),
     "en-confirm": ("en", "Spoken confirmation"),
     "hi-plastic": ("hi", "Hindi · Plastic, 15 kg, ₹30/kg"),
     "kn-paper": ("kn", "Kannada · Paper, 25 kg, ₹20/kg"),
@@ -200,7 +204,8 @@ def create_app(config: Config | None = None, speech: Speech | None = None) -> Fa
             except Problem:
                 pass
             raise
-        except Exception:
+        except Exception as error:
+            LOGGER.warning("Local audio pipeline failed with %s", type(error).__name__)
             engine().fail_turn(ident, turn_token, "audio")
             raise Problem(503, "SPEECH_FAILED", "The clip could not be transcribed.", "Try again or open the demo.") from None
         finally:

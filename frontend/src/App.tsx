@@ -219,7 +219,7 @@ function DeskView({ desk, go, launch }: {
         <Values tx={desk.tx} />
         <div className="total-panel"><div><span>Total payable</span>{desk.tx?.revision ? <small>Revision {desk.tx.revision}</small> : null}</div>
           <strong>{amount(desk.tx?.calculation.total_paise)}</strong></div>
-        {finished && desk.tx ? <button className="button solid wide" onClick={() => go("receipt", desk.tx?.id)}><FileCheck2 size={18} /> View receipt</button>
+        {finished && desk.tx ? <button className="button solid wide" disabled={desk.busy} onClick={() => go("receipt", desk.tx?.id)}><FileCheck2 size={18} /> View receipt</button>
           : <button className="button solid wide" onClick={desk.confirm}
               disabled={desk.tx?.state !== "AWAITING_CONFIRMATION" || desk.busy || desk.mode === "demo"}><Check size={18} /> Confirm transaction</button>}
         {desk.terminal

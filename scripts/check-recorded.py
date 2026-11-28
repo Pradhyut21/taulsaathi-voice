@@ -27,20 +27,34 @@ def main():
             time.sleep(1)
         transaction = checked(client.post("/api/transactions", json={"mode": "recorded", "locale": "en"}))
         path = "/api/transactions/" + transaction["id"]
-        clips = [("en-paper", "46000"), ("en-correction", "41400"), ("en-confirm", "41400")]
-        for clip, expected in clips:
+        def send(clip, transaction):
             turn = checked(client.post(path + "/turn", json={"revision": transaction["revision"]}))
             audio = (ROOT / (clip + ".wav")).read_bytes()
             payload = client.post(path + "/audio", files={"clip": (clip + ".wav", audio, "audio/wav")},
                                   data={"revision": transaction["revision"], "turn_token": turn["turn"]})
             transaction = checked(payload)
             print(clip, transaction["state"], transaction["transcript"], transaction["prompt"], flush=True)
-            assert transaction["calculation"].get("total_paise") == expected, transaction
             result = client.post("/api/speech/synthesize", json={"locale": "en", "text": transaction["prompt"]})
             assert result.status_code == 200 and result.content.startswith(b"RIFF")
             if transaction["state"] == "REVIEWING":
                 transaction = checked(client.post(path + "/review",
                                       json={"revision": transaction["revision"], "token": transaction["review_token"]}))
+            return transaction
+
+        transaction = send("en-paper", transaction)
+        assert transaction["calculation"].get("total_paise") == "46000", transaction
+        transaction = send("en-correction", transaction)
+        for clarification in ("en-rate-eighteen", "en-rate-eighteen", *(["en-rate-digits"] * 4)):
+            if transaction["state"] != "CLARIFYING":
+                break
+            assert transaction["active_field"] == "rate", transaction
+            assert client.get(path + "/receipt").status_code == 409
+            transaction = send(clarification, transaction)
+        assert transaction["calculation"].get("total_paise") == "41400", transaction
+        transaction = send("en-confirm", transaction)
+        if transaction["state"] == "AWAITING_CONFIRMATION":
+            assert client.get(path + "/receipt").status_code == 409
+            transaction = send("en-confirm", transaction)
         result = checked(client.get(path + "/receipt"))
         assert result["confirmed_revision"] == 2 and result["confirmation_source"] == "recorded"
         assert result["calculation"]["total_paise"] == "41400"

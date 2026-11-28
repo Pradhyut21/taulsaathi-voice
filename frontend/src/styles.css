@@ -41,7 +41,7 @@
   .language-picker > svg:last-child { position: absolute; pointer-events: none; right: 12px; }
   .mode-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
   .mode-tabs { display: inline-flex; gap: 3px; align-items: center; border: 1px solid #dfe7df; padding: 4px; background: #eaf0ea; border-radius: 11px; }
-  .mode-tabs button { border: 1px solid transparent; border-radius: 8px; background: transparent; color: #476055; padding: 8px 9px; min-height: 37px; font-size: 13.5px; font-weight: 590; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .mode-tabs button { border: 1px solid transparent; border-radius: 8px; background: transparent; color: #476055; padding: 8px 9px; min-height: 44px; font-size: 13.5px; font-weight: 590; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .mode-tabs button.selected { background: white; color: #146447; border-color: #dce6dd; box-shadow: 0 1px 2px #1f392912; }
   .mode-tabs button:not(:disabled):hover { color: #0c593d; background: #f6faf6; }
   .provider { display: inline-flex; align-items: center; gap: 7px; border-radius: 50px; padding: 7px 11px; font-size: 13px; font-weight: 620; white-space: nowrap; color: #614926; background: #f7efe0; }

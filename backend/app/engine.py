@@ -46,7 +46,8 @@ def final_data(tx: dict) -> dict:
 
 
 def public_view(tx: dict, transcript: str | None = None) -> dict:
-    result = {key: value for key, value in tx.items() if key not in {"turn", "attempts", "return_state", "transcript"}}
+    result = {key: value for key, value in tx.items()
+              if key not in {"turn", "attempts", "return_state", "transcript", "pending_digits", "pending_confirmation"}}
     result["values"] = {k: str(v) for k, v in tx["values"].items()}
     result["calculation"] = {k: str(v) for k, v in tx["calculation"].items()}
     result["transcript"] = transcript if transcript is not None else tx.get("transcript")
@@ -115,6 +116,7 @@ class Engine:
         ).fetchone():
             raise Problem(409, "REPLACEMENT_EXISTS", "This receipt already has a replacement.")
         confirmed = now()
+        tx.pop("pending_confirmation", None)
         advance(tx, "CONFIRMED")
         tx.update(confirmed_at=confirmed, confirmed_revision=revision, confirmation_source=source, turn=None, review_token=None,
                   prompt=line(tx["locale"], "confirmed", total=show_value("total_paise", tx["calculation"]["total_paise"])))
@@ -138,7 +140,6 @@ class Engine:
             if tx["revision"] != revision:
                 raise stale()
             tx["turn"] = identifier()
-            tx["return_state"] = tx["state"]
             advance(tx, "LISTENING")
             self.store.save(connection, tx)
             return {"turn": tx["turn"], "locale": tx["locale"], "active_field": tx["active_field"]}
@@ -162,7 +163,8 @@ class Engine:
             tx = self.store.get(connection, ident)
             self._check_turn(tx, turn)
             advance(tx, "ERROR")
-            tx.update(turn=None, review_token=None, reviewed_revision=None, prompt=line(tx["locale"], kind))
+            tx.update(turn=None, review_token=None, reviewed_revision=None, pending_digits=None, pending_confirmation=None,
+                      prompt=line(tx["locale"], kind))
             self.store.save(connection, tx)
             return public_view(tx)
 
@@ -200,10 +202,16 @@ class Engine:
                 raise Problem(422, "CORRECTION_REQUIRED", "Say which field and value should change.")
             if self.store.setting(connection, "transcripts"):
                 tx["transcript"] = text
+            previous_confirmation = tx.pop("pending_confirmation", None)
             if parsed.intent == "confirm" and not forced:
-                if tx["reviewed_revision"] == revision and (agreement or {}).get("verifier") != "uncertain-confirmation":
-                    source = "voice" if tx["mode"] == "live" else tx["mode"]
-                    self._confirm(connection, tx, revision, source)
+                if tx["reviewed_revision"] == revision:
+                    uncertain = (agreement or {}).get("verifier") == "uncertain-confirmation"
+                    if uncertain and previous_confirmation != revision:
+                        advance(tx, "AWAITING_CONFIRMATION")
+                        tx.update(pending_confirmation=revision, prompt=line(tx["locale"], "confirm_repeat"))
+                    else:
+                        source = "voice" if tx["mode"] == "live" else tx["mode"]
+                        self._confirm(connection, tx, revision, source)
                 elif tx["calculation"] and not tx["issues"]:
                     self._review(tx)
                 else:
@@ -221,7 +229,9 @@ class Engine:
                 self._apply(connection, tx, parsed, agreement or {}, forced or {})
             if turn is not None and agreement is not None:
                 connection.execute("INSERT INTO speech_turns VALUES (?,?,?,?,?)",
-                                   (turn, ident, tx["revision"], now(), json_text(agreement)))
+                                   (turn, ident, tx["revision"], now(), json_text({
+                                       "outcomes": agreement, "clarifications": forced or {},
+                                   })))
             self.store.save(connection, tx)
             return public_view(tx, text)
 
@@ -229,6 +239,7 @@ class Engine:
     def _invalidate(tx: dict):
         tx["review_token"] = None
         tx["reviewed_revision"] = None
+        tx.pop("pending_confirmation", None)
 
     def _review(self, tx: dict, old_rate: int | None = None):
         self._invalidate(tx)
@@ -261,6 +272,16 @@ class Engine:
         issues = {k: v for k, v in tx["issues"].items() if v != "missing"}
         current = parsed.issues | {field: item["reason"] for field, item in forced.items()}
         alternatives = parsed.observed | {k: v.get("values", []) for k, v in forced.items()}
+        pending_digits = tx.pop("pending_digits", None)
+        if (previous_active in NUMERIC_FIELDS and tx["attempts"].get(previous_active, 0) >= 2
+                and current.get(previous_active) == "weak" and previous_active not in parsed.issues
+                and previous_active in parsed.values):
+            candidate = {"field": previous_active, "value": parsed.values[previous_active]}
+            if pending_digits == candidate:
+                current.pop(previous_active)
+                agreement[previous_active] = "repeated-digits"
+            else:
+                tx["pending_digits"] = candidate
         for field, value in parsed.values.items():
             if field not in current:
                 tx["values"][field] = value
@@ -301,6 +322,8 @@ class Engine:
             if previous_active == field:
                 tx["attempts"][field] = tx["attempts"].get(field, 0) + 1
             self._ask(tx, field, issues, alternatives.get(field))
+            if tx.get("pending_digits") and tx["pending_digits"]["field"] == field:
+                tx["prompt"] = line(tx["locale"], "digits_repeat", value=show_value(field, tx["pending_digits"]["value"]))
             if wrong_weights:
                 tx["prompt"] = line(tx["locale"], "weights")
         else:

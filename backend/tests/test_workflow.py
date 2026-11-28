@@ -200,6 +200,53 @@ def test_uncertain_confirmation_signal():
     assert outcomes["verifier"] == "uncertain-confirmation"
 
 
+def test_digit_mode_rejects_partial_alternative_and_retains_full_disagreement():
+    _, partial = compare(Recognition("one eight", second="one", verifier="applied"), "rate", True, 0.6)
+    assert not partial
+    _, complete = compare(Recognition("one eight", second="one five", verifier="applied"), "rate", True, 0.6)
+    assert complete["rate"] == {"reason": "conflict", "values": [1800, 1500]}
+
+
+def test_two_consistent_weak_digit_turns_require_a_new_review(client):
+    engine = client.app.state.engine
+    tx = engine.start("en", "live")
+
+    def audio(text, forced=None):
+        token = engine.open_turn(tx["id"], tx["revision"])["turn"]
+        engine.begin_decode(tx["id"], token)
+        return engine.utterance(tx["id"], text, tx["revision"], turn=token, agreement={}, forced=forced)
+
+    tx = audio("Paper 25 kg, container 2 kg")
+    tx = audio("unclear")
+    tx = audio("unclear")
+    tx = audio("one eight", {"rate": {"reason": "weak"}})
+    assert tx["state"] == "CLARIFYING" and "digits again" in tx["prompt"]
+    tx = audio("one five", {"rate": {"reason": "weak"}})
+    assert tx["state"] == "CLARIFYING"
+    tx = audio("one eight", {"rate": {"reason": "weak"}})
+    assert tx["state"] == "CLARIFYING"
+    tx = audio("one eight", {"rate": {"reason": "weak"}})
+    assert tx["state"] == "REVIEWING" and tx["calculation"]["total_paise"] == "41400"
+    assert call(client, tx, "confirm").status_code == 409
+
+
+def test_weak_spoken_confirmation_requires_repeat_on_same_revision(client):
+    engine = client.app.state.engine
+    tx = engine.start("en", "recorded")
+
+    def audio(text, agreement=None):
+        token = engine.open_turn(tx["id"], tx["revision"])["turn"]
+        engine.begin_decode(tx["id"], token)
+        return engine.utterance(tx["id"], text, tx["revision"], turn=token, agreement=agreement)
+
+    tx = reviewed(client, audio(GOLDEN))
+    tx = audio("Confirm", {"verifier": "uncertain-confirmation"})
+    assert tx["state"] == "AWAITING_CONFIRMATION" and "once more" in tx["prompt"]
+    assert receipt(client, tx).status_code == 409
+    tx = audio("Confirm", {"verifier": "uncertain-confirmation"})
+    assert tx["state"] == "CONFIRMED" and tx["confirmation_source"] == "recorded"
+
+
 @given(gross=st.integers(1, 10_000_000), tare=st.integers(0, 10_000_000), rate=st.integers(1, 1_000_000))
 def test_integer_calculation(gross, tare, rate):
     if tare >= gross:
