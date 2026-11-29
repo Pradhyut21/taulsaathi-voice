@@ -1,4 +1,4 @@
-"""Exercise actual ASR, TTS, correction and confirmation using synthetic WAVs."""
+"""Exercise local ASR, readback and confirmation using shipped or supplied audio."""
 import argparse
 from pathlib import Path
 import time
@@ -25,11 +25,14 @@ def main():
     parser.add_argument("--url", default="http://127.0.0.1:3000")
     parser.add_argument("--scenario", choices=SCENARIOS, help="E: Kannada-English; F: Hindi-English")
     parser.add_argument("--deal", type=Path, help="Recording of the deal, up to 16 seconds")
+    parser.add_argument("--reply", type=Path, action="append", default=[],
+                        help="Recorded answer to a clarification, in the order the app asks")
     parser.add_argument("--confirm", type=Path, help="Separate recording of the standalone confirmation")
     args = parser.parse_args()
-    if args.scenario and not (args.deal and args.confirm and args.deal.is_file() and args.confirm.is_file()):
-        parser.error("A regional scenario needs existing --deal and --confirm audio files.")
-    if not args.scenario and (args.deal or args.confirm):
+    if args.scenario and (not args.deal or not args.confirm
+                          or any(not path.is_file() for path in (args.deal, *args.reply, args.confirm))):
+        parser.error("A regional scenario needs existing --deal and --confirm files and any optional --reply files.")
+    if not args.scenario and (args.deal or args.confirm or args.reply):
         parser.error("Choose --scenario E or F when supplying your own recordings.")
     locale, total = SCENARIOS.get(args.scenario, ("en", "41400"))
     with httpx.Client(base_url=args.url, timeout=90, trust_env=False) as client:
@@ -66,6 +69,12 @@ def main():
 
         if args.scenario:
             transaction = send(args.deal, transaction)
+            for reply in args.reply:
+                if transaction["state"] != "CLARIFYING":
+                    raise SystemExit(f"Unexpected clarification recording {reply.name!r}: "
+                                     f"the transaction is {transaction['state']}.")
+                assert client.get(path + "/receipt").status_code == 409
+                transaction = send(reply, transaction)
             if transaction["state"] != "AWAITING_CONFIRMATION" or transaction["calculation"].get("total_paise") != total:
                 raise SystemExit(f"Scenario {args.scenario} deal failed: expected {total} paise; "
                                  f"heard {transaction['transcript']!r}, state {transaction['state']}.")

@@ -63,6 +63,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--expected", type=Path, default=Path(__file__).with_name("expected.jsonl"))
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--strict", action="store_true", help="Fail if any expected field is incorrect or missing.")
     args = parser.parse_args()
     config = Config()
     speech = Speech(config)
@@ -105,6 +106,11 @@ def main():
         "samples": [row for rows in by_locale.values() for row in rows],
     }
     args.out.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    if args.strict:
+        failed = [row["id"] for row in summary["samples"]
+                  if any(row["recognized"].get(field) != expected for field, expected in row["expected"].items())]
+        if failed:
+            raise SystemExit("Inexact speech cases: " + ", ".join(failed))
 
 
 if __name__ == "__main__":

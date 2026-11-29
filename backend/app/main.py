@@ -185,7 +185,8 @@ def create_app(config: Config | None = None, speech: Speech | None = None) -> Fa
             if len(data) > config.audio_limit:
                 raise Problem(413, "AUDIO_TOO_LARGE", "Audio exceeds the upload limit.", "Try a shorter clip.")
             result = await asyncio.wait_for(
-                run_in_threadpool(speech.recognize, data, current["locale"], current["active_field"]),
+                run_in_threadpool(speech.recognize, data, current["locale"], current["active_field"],
+                                  awaiting_confirmation=current["reviewed_revision"] == revision),
                 timeout=config.asr_timeout,
             )
             outcomes, forced = compare(result, current["active_field"],

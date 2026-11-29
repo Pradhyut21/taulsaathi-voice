@@ -90,7 +90,11 @@ python scripts/check-recorded.py --scenario F --deal hindi-deal.wav --confirm hi
 npm --prefix frontend run test:e2e
 # With local models and eSpeak NG installed:
 python benchmarks/run.py --out evaluation.json
+# Return a failing exit status if any expected speech field is missing or wrong:
+python benchmarks/run.py --out evaluation.json --strict
 ```
+
+If the regional transaction asks a follow-up question, supply its recorded answer with `--reply reply.wav`. Repeat `--reply` in conversation order for further clarifications. The script checks the final amount and submits the standalone confirmation only after review.
 
 See the [submission checklist](docs/submission-checklist.md), [privacy and deployment boundaries](SECURITY.md), [license](LICENSE) and [dependency attributions](THIRD_PARTY_NOTICES.md). The Bengaluru pilot is proposed and has no reported participants or partners. [Launch plan](docs/launch-plan.md).
 

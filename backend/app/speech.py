@@ -190,7 +190,8 @@ class Speech:
             "version": "1.0.0",
         }
 
-    def recognize(self, data: bytes, locale: str, active: str | None, *, verify: bool = True) -> Recognition:
+    def recognize(self, data: bytes, locale: str, active: str | None, *, verify: bool = True,
+                  awaiting_confirmation: bool = False) -> Recognition:
         if self.status != "ready" or self.primary is None or not self.ffmpeg:
             raise Problem(503, "SPEECH_UNAVAILABLE", "Local speech is still unavailable.",
                           "Check model status or use the guided demo.")
@@ -203,7 +204,7 @@ class Speech:
             try:
                 segments, _ = self.primary.transcribe(
                     audio, language=locale, task="transcribe", vad_filter=True, beam_size=3,
-                    temperature=0.0, hotwords=HOTWORDS.get(locale),
+                    temperature=0.0, hotwords=None if awaiting_confirmation else HOTWORDS.get(locale),
                     word_timestamps=True, condition_on_previous_text=False, max_new_tokens=96,
                     vad_parameters={"min_silence_duration_ms": 500},
                 )

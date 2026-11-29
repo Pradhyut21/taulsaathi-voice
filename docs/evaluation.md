@@ -30,3 +30,14 @@ A [fresh Linux runner](https://github.com/Pradhyut21/taulsaathi-voice/actions/ru
 | Kannada / Kannada-English | 10 | 0/3 | 0/5 | 0/3 | 0/8 | 10/10 | 10.55 s | 15.65 s |
 
 Both guided reference cases produced their expected receipts, ₹460 for Kannada-English and ₹420 for Hindi-English. Neither mixed-language synthetic clip achieved a complete deal. Verification with human recordings remains pending. Use the two regional commands in the [README](../README.md) for separate deal and standalone confirmation clips. The CI workflow can repeat the 30-clip benchmark via **Run workflow**. The [raw retest artifact](speech-results-tuned.json) also includes the experimental English hints, which were removed from the shipped English path after the audio smoke test asked for extra clarification.
+
+## Language-specific model comparison
+
+The [candidate run](https://github.com/Pradhyut21/taulsaathi-voice/actions/runs/46237167555) kept the original eSpeak text and noise seeds, used CPU INT8 inference and omitted the vocabulary hints and Vosk verifier to measure each candidate on its own.
+
+| Candidate | Gross exact | Tare exact | Rate exact |
+| --- | ---: | ---: | ---: |
+| [Collabora Hindi small](https://huggingface.co/collabora/faster-whisper-small-hindi) | 1/5 | 0/3 | 2/8 |
+| [LiveWhisper Kannada medium](https://huggingface.co/itsskofficial/livewhisper-kn-medium) | 0/5 | 0/3 | 0/8 |
+
+The default remains the tuned multilingual configuration. During a reviewed transaction, the recognizer omits financial vocabulary hints so they do not influence standalone confirmation. The benchmark's `--strict` mode writes the report and exits with a failure when any expected field is wrong or missing.

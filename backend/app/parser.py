@@ -66,7 +66,7 @@ FRACTIONS = {"half": "0.5", "आधा": "0.5", "ಅರ್ಧ": "0.5", "डे�
              "ढाई": "2.5", "dhai": "2.5", "dhaai": "2.5", "ಎರಡೂವರೆ": "2.5"}
 POINTS = {"point", "decimal", "dot", "दशमलव", "पॉइंट", "ಬಿಂದು", "ಪಾಯಿಂಟ್"}
 NEGATIVE = {"minus", "negative", "माइनस", "ಋಣ", "ಮೈನಸ್"}
-CONFIRM = {"confirm", "yes", "yes confirm", "haan confirm", "haan pakka", "han pakka", "हाँ पक्का", "हाँ पुष्टि करें",
+CONFIRM = {"confirm", "yes", "yes confirm", "haan confirm", "haan pakka", "han pakka", "हाँ पक्का", "हां पक्का", "हा पक्का", "हाँ पुष्टि करें",
            "पक्का", "सही है पक्का", "ಹೌದು ಖಚಿತಪಡಿಸಿ", "ಖಚಿತಪಡಿಸಿ", "ಹೌದು"}
 CANCEL = {"cancel", "cancel transaction", "रद्द करें", "रद्द", "ರದ್ದು ಮಾಡಿ", "ರದ್ದು"}
 REPLAY = {"repeat", "listen again", "फिर बोलें", "ಮತ್ತೆ ಹೇಳಿ"}

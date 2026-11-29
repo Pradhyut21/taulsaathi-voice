@@ -1,3 +1,4 @@
+from array import array
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal, ROUND_HALF_UP
 
@@ -7,6 +8,7 @@ from pypdf import PdfReader
 from io import BytesIO
 import sys
 from threading import Event
+from types import SimpleNamespace
 import pytest
 
 from backend.app.config import Config
@@ -138,6 +140,8 @@ def test_compound_forms_preserve_conflicts_and_standalone_confirmation(client):
     assert parse("twenty rupees or fifty paise").observed["rate"] == [2000, 50]
     assert parse("no container, container 2 kg").issues["tare"] == "conflict"
     assert parse("haan pakka, rate tees rupaye").intent != "confirm"
+    assert parse("हा पक्का").intent == "confirm"
+    assert parse("हा पक्का बाद में").intent != "confirm"
     tx = say(client, new(client, locale="hi"), "Plastic dhai kilo, dabba nahi, tees rupaye")
     assert tx["calculation"]["total_paise"] == "7500"
     assert say(client, reviewed(client, tx), "haan pakka")['state'] == "CONFIRMED"
@@ -187,6 +191,25 @@ def test_missing_model_installs_in_background_and_becomes_ready(tmp_path, monkey
     assert loaded.wait(5)
     assert speech.status == "ready"
     assert calls == [("--model", "base")]
+
+
+@pytest.mark.parametrize("locale", ["hi", "kn"])
+def test_regional_vocabulary_hints_are_omitted_for_the_reviewed_turn(locale, monkeypatch):
+    options = []
+
+    def transcribe(audio, **kwargs):
+        options.append(kwargs)
+        return [SimpleNamespace(text="sample", words=[])], None
+
+    monkeypatch.setattr("backend.app.speech.decode", lambda *args: (b"", array("h", [0])))
+    speech = Speech(Config(ffmpeg=sys.executable, use_vosk=False))
+    speech.status = "ready"
+    speech.primary = SimpleNamespace(transcribe=transcribe)
+    speech.recognize(b"fixture", locale, "rate")
+    speech.recognize(b"fixture", locale, None, awaiting_confirmation=True)
+    assert options[0]["hotwords"]
+    assert options[1]["hotwords"] is None
+    assert all(option["temperature"] == 0.0 for option in options)
 
 
 def test_late_audio_and_duplicate_turn(client):
