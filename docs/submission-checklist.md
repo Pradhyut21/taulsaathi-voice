@@ -3,7 +3,7 @@
 | ID | Status | Evidence or remaining check |
 | --- | --- | --- |
 | H1 | NOT TESTED | The full browser flow passed with both recorded synthetic audio and a simulated microphone feed. Complete the correction and confirmation with a person speaking into the physical microphone. See [speech evaluation](evaluation.md) for regional-language results. |
-| H2 | NOT TESTED | The source has a local Git history. Publish it to a public GitHub repository and verify access signed out. |
+| H2 | PASS | [Public GitHub repository](https://github.com/Pradhyut21/taulsaathi-voice). The `main` branch was verified with unauthenticated Git access. |
 | H3 | NOT TESTED | The root Compose file and Dockerfile are included and Compose YAML parsed. Docker and WSL were unavailable on the test host. Run the exact build command from a clean clone on a second machine. |
 | H4 | PASS | The production React output and API served on port 3000 under the local Python process. |
 | H5 | PASS | Booted without an API key, account or GPU. Downloaded public speech models anonymously and ran the app using local inference. |
