@@ -17,6 +17,7 @@ def get(path, payload=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check-persistence", action="store_true")
+    parser.add_argument("--require-models", action="store_true")
     args = parser.parse_args()
     for attempt in range(30):
         try:
@@ -27,6 +28,20 @@ def main():
                 raise
             time.sleep(1)
     assert b"<title>TaulSaathi Voice</title>" in get("/")
+    if args.require_models:
+        for _ in range(120):
+            capabilities = json.loads(get("/api/capabilities"))
+            recognizer = capabilities["stt"]["status"]
+            verifiers = capabilities["verifier"]["languages"]
+            if recognizer == "ready" and all(verifiers[locale] == "ready" for locale in ("en", "hi")):
+                assert capabilities["tts"]["status"] == "ready", capabilities
+                print("Local Whisper, Vosk (en and hi), and eSpeak are ready.")
+                break
+            if recognizer == "error" or any(verifiers[locale] == "error" for locale in ("en", "hi")):
+                raise RuntimeError(f"Local voice initialization failed: {capabilities}")
+            time.sleep(10)
+        else:
+            raise RuntimeError(f"Local models did not become ready: {capabilities}")
     if args.check_persistence:
         assert any(tx["calculation"]["total_paise"] == "41400"
                    for tx in json.loads(get("/api/transactions?demo=true")))

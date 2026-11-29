@@ -8,6 +8,7 @@ services:
       - "3000:3000"
     environment:
       WHISPER_MODEL: ${WHISPER_MODEL:-small}
+      AUTO_DOWNLOAD_MODELS: ${AUTO_DOWNLOAD_MODELS:-true}
       WHISPER_COMPUTE_TYPE: ${WHISPER_COMPUTE_TYPE:-int8}
       STT_CPU_THREADS: ${STT_CPU_THREADS:-4}
       VOSK_ENABLED: ${VOSK_ENABLED:-true}

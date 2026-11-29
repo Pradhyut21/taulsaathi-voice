@@ -46,14 +46,16 @@ FastAPI serves the React app and stores transactions, revisions and confirmation
 
 ## Model recovery
 
-The app can start with the models missing. Check the status under **Settings**. Install the public weights and restart.
+Compose serves the app while missing public models download in the background. The status chip shows **Downloading voice model…**, then **Loading voice model**. Guided and manual transactions work during startup. The downloader retries once and reuses complete models from disk on subsequent startups.
+
+For a deliberately offline, model-free startup, set both `PRELOAD_MODELS=false` and `AUTO_DOWNLOAD_MODELS=false`. If an automatic download fails, check **Settings**, or install the public weights and restart.
 
 ```sh
 docker compose exec app python scripts/download-model.py --vosk
 docker compose restart app
 ```
 
-Use `--model base` if you need a smaller model, then recreate the service with `WHISPER_MODEL=base`. The optional Kannada model is fetched with `--kannada` and selected with `WHISPER_MODEL=kannada`. It takes roughly 1.5 GB on disk. The standard image attempts to preload small and the two Vosk artifacts. Set `PRELOAD_MODELS=false` for tests that only need the web app, synthesis or demo.
+Use `--model base` if you need a smaller model, then recreate the service with `WHISPER_MODEL=base`. The optional Kannada model is fetched with `--kannada` and selected with `WHISPER_MODEL=kannada`. It takes roughly 1.5 GB on disk. The standard image allows up to 20 minutes for its initial attempt to preload small and the two Vosk artifacts.
 
 Use `docker compose down` to stop. Adding `-v` deletes the local receipts and writable model cache.
 
@@ -81,6 +83,9 @@ npm --prefix frontend run build
 python scripts/smoke-test.py
 # Once the local recognizer and eSpeak NG are ready:
 python scripts/check-recorded.py
+# Test separately recorded regional deals and their standalone confirmations:
+python scripts/check-recorded.py --scenario E --deal kannada-deal.wav --confirm kannada-confirm.wav
+python scripts/check-recorded.py --scenario F --deal hindi-deal.wav --confirm hindi-confirm.wav
 # With the app already running and a Playwright browser installed:
 npm --prefix frontend run test:e2e
 # With local models and eSpeak NG installed:
@@ -88,3 +93,7 @@ python benchmarks/run.py --out evaluation.json
 ```
 
 See the [submission checklist](docs/submission-checklist.md), [privacy and deployment boundaries](SECURITY.md), [license](LICENSE) and [dependency attributions](THIRD_PARTY_NOTICES.md). The Bengaluru pilot is proposed and has no reported participants or partners. [Launch plan](docs/launch-plan.md).
+
+## AI assistance
+
+OpenAI Codex assisted with implementation, debugging, tests, documentation, and pitch materials, including these changes. The demo labels synthetic speech, guided inputs, and generated narration. The project reports measured test outcomes and describes the pilot as proposed. Git history preserves the original commit attribution.

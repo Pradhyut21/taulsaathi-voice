@@ -15,6 +15,7 @@ class Config:
     compute: str = field(default_factory=lambda: os.getenv("WHISPER_COMPUTE_TYPE", "int8"))
     cpu_threads: int = field(default_factory=lambda: max(1, int(os.getenv("STT_CPU_THREADS", "4"))))
     use_vosk: bool = field(default_factory=lambda: os.getenv("VOSK_ENABLED", "true").lower() == "true")
+    auto_download_models: bool = field(default_factory=lambda: os.getenv("AUTO_DOWNLOAD_MODELS", "false").lower() == "true")
     word_threshold: float = field(default_factory=lambda: float(os.getenv("WORD_PROB_THRESHOLD", "0.6")))
     asr_timeout: float = field(default_factory=lambda: float(os.getenv("ASR_TIMEOUT_SECONDS", "50")))
     audio_limit: int = field(default_factory=lambda: int(os.getenv("MAX_AUDIO_MB", "5")) * 1024 * 1024)

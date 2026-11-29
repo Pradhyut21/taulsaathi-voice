@@ -23,7 +23,7 @@ COPY fixtures/audio/ fixtures/audio/
 COPY --from=web /build/dist frontend/dist
 USER app
 RUN if [ "$PRELOAD_MODELS" = "true" ]; then \
-      timeout 260 python scripts/download-model.py --cache /opt/taulsaathi-models --vosk --allow-missing \
+      timeout 1200 python scripts/download-model.py --cache /opt/taulsaathi-models --vosk --allow-missing \
         || echo 'Model preload timed out. The app will boot and report model availability.'; \
     fi
 EXPOSE 3000

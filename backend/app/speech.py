@@ -5,9 +5,11 @@ import logging
 import math
 import shutil
 import subprocess
+import sys
 from threading import Lock, Thread
+from time import sleep
 
-from .config import Config
+from .config import Config, ROOT
 from .parser import FIELDS, NUMERIC_FIELDS, NUMBER, digit, parse, tokens
 from .store import Problem
 
@@ -15,6 +17,17 @@ SAMPLE_RATE = 16000
 MAX_SECONDS = 16
 LOGGER = logging.getLogger(__name__)
 VERIFIERS = {"en": "vosk-model-small-en-in-0.4", "hi": "vosk-model-small-hi-0.22"}
+PRIMARY_FILES = ("model.bin", "tokenizer.json", "config.json")
+VERIFIER_FILES = ("am/final.mdl", "graph/Gr.fst", "graph/HCLr.fst")
+INSTALLABLE_MODELS = {"small", "base", "kannada"}
+HOTWORDS = {
+    "en": "paper plastic iron glass copper aluminium cardboard gross container tare kilogram grams rate rupees paise "
+          "zero one two fifteen eighteen twenty twenty-five thirty fifty hundred",
+    "hi": "paper plastic kilo rate डिब्बा वजन किलो ग्राम भाव रुपये पैसे कागज प्लास्टिक लोहा काँच "
+          "शून्य एक दो पंद्रह अठारह बीस पच्चीस तीस चालीस पचास सौ dhai tees chalis rupaye",
+    "kn": "paper plastic kilo rate ಕಾಗದ ಪ್ಲಾಸ್ಟಿಕ್ ಕಬ್ಬಿಣ ಗಾಜು ಒಟ್ಟು ಡಬ್ಬಾ ಕಿಲೋ ಗ್ರಾಂ ದರ ರೂಪಾಯಿ ಪೈಸೆ "
+          "ಸೊನ್ನೆ ಒಂದು ಎರಡು ಹದಿನೈದು ಹದಿನೆಂಟು ಇಪ್ಪತ್ತು ಇಪ್ಪತ್ತೈದು ಮೂವತ್ತು ಐವತ್ತು ನೂರು rupayi",
+}
 GRAMMAR = {
     "en": ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "zero", "ten", "eleven",
            "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
@@ -88,12 +101,41 @@ class Speech:
         return None
 
     def start(self):
-        model = self.find(self.config.model, ("model.bin", "tokenizer.json", "config.json"))
-        if model and self.ffmpeg:
-            self.status = "loading"
-            Thread(target=self._load, args=(model,), daemon=True, name="local-speech-models").start()
-        elif not self.ffmpeg:
+        if not self.ffmpeg:
             self.status = "error"
+            return
+        if self.status in {"loading", "downloading", "ready"}:
+            return
+        model = self.find(self.config.model, PRIMARY_FILES)
+        if model:
+            self.status = "loading"
+        elif self.config.auto_download_models and self.config.model in INSTALLABLE_MODELS:
+            self.status = "downloading"
+        else:
+            return
+        Thread(target=self._prepare, args=(model,), daemon=True, name="local-speech-models").start()
+
+    def _download(self, *args):
+        command = [sys.executable, str(ROOT / "scripts" / "download-model.py"), "--cache", str(self.config.cache), *args]
+        for attempt in range(2):
+            if attempt:
+                sleep(12)
+            try:
+                subprocess.run(command, timeout=1200, check=True)
+                return
+            except (OSError, subprocess.SubprocessError) as error:
+                LOGGER.warning("Model download attempt %s failed: %s", attempt + 1, error)
+
+    def _prepare(self, path):
+        if not path:
+            option = ["--kannada"] if self.config.model == "kannada" else ["--model", self.config.model]
+            self._download(*option)
+            path = self.find(self.config.model, PRIMARY_FILES)
+            if not path:
+                self.status = "missing"
+                return
+            self.status = "loading"
+        self._load(path)
 
     def _load(self, path):
         try:
@@ -104,25 +146,41 @@ class Speech:
             LOGGER.exception("Could not initialize the local speech model %s", self.config.model)
             self.status = "error"
             return
-        self.status = "ready"
         if not self.config.use_vosk:
+            self.status = "ready"
             return
         try:
             from vosk import Model, SetLogLevel
             SetLogLevel(-1)
         except (ImportError, OSError):
             self.verifier_status = dict.fromkeys(VERIFIERS, "error")
+            self.status = "ready"
             return
-        for code, name in VERIFIERS.items():
-            model = self.find(name, ("am/final.mdl", "graph/Gr.fst", "graph/HCLr.fst"))
-            if model:
-                self.verifier_status[code] = "loading"
-                try:
-                    self.verifiers[code] = Model(str(model))
-                    self.verifier_status[code] = "ready"
-                except Exception:
-                    LOGGER.exception("Could not initialize the local Vosk model for %s", code)
-                    self.verifier_status[code] = "error"
+        missing = [code for code, name in VERIFIERS.items() if not self.find(name, VERIFIER_FILES)]
+        for code in VERIFIERS:
+            self.verifier_status[code] = "missing" if code in missing else "loading"
+        if missing and self.config.auto_download_models:
+            for code in missing:
+                self.verifier_status[code] = "downloading"
+        self.status = "ready"
+        self._load_verifiers(Model, [code for code in VERIFIERS if code not in missing])
+        if missing and self.config.auto_download_models:
+            self._download("--vosk-only")
+            self._load_verifiers(Model, missing)
+
+    def _load_verifiers(self, model_type, codes):
+        for code in codes:
+            model = self.find(VERIFIERS[code], VERIFIER_FILES)
+            if not model:
+                self.verifier_status[code] = "missing"
+                continue
+            self.verifier_status[code] = "loading"
+            try:
+                self.verifiers[code] = model_type(str(model))
+                self.verifier_status[code] = "ready"
+            except Exception:
+                LOGGER.exception("Could not initialize the local Vosk model for %s", code)
+                self.verifier_status[code] = "error"
 
     def capabilities(self):
         return {
@@ -147,6 +205,7 @@ class Speech:
             try:
                 segments, _ = self.primary.transcribe(
                     audio, language=locale, task="transcribe", vad_filter=True, beam_size=3,
+                    temperature=0.0, hotwords=HOTWORDS.get(locale, HOTWORDS["en"]),
                     word_timestamps=True, condition_on_previous_text=False, max_new_tokens=96,
                     vad_parameters={"min_silence_duration_ms": 500},
                 )

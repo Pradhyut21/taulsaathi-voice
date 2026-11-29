@@ -51,6 +51,7 @@ function pathState() {
 
 function readiness(caps: Capabilities | null) {
   if (caps?.stt.status === "ready") return "Local voice ready";
+  if (caps?.stt.status === "downloading") return "Downloading voice model…";
   if (caps?.stt.status === "loading") return "Loading voice model";
   if (caps?.stt.status === "error") return "Voice service needs attention";
   if (!caps) return "Checking voice";

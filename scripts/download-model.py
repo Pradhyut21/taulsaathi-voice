@@ -9,6 +9,7 @@ import urllib.request
 import zipfile
 
 from huggingface_hub import snapshot_download
+from filelock import FileLock
 
 WHISPER = {
     "small": ("Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120"),
@@ -20,6 +21,14 @@ VOSK = {
     "vosk-model-small-hi-0.22": "7c50a10866889f0ac21d912c20537a055a597ed09fc1d3e5bcd798f9f0017e48",
 }
 FILES = ("config.json", "model.bin", "tokenizer.json")
+VOSK_FILES = ("am/final.mdl", "graph/Gr.fst", "graph/HCLr.fst")
+
+
+def install(source: Path, target: Path):
+    # Checkpoints become visible to the app in one rename, after validation.
+    if target.exists():
+        target.rename(source.parent / "incomplete")
+    source.rename(target)
 
 
 def whisper(key: str, root: Path):
@@ -28,19 +37,16 @@ def whisper(key: str, root: Path):
         return
     repo, revision = WHISPER[key]
     with tempfile.TemporaryDirectory(dir=root) as scratch:
-        snapshot_download(repo_id=repo, revision=revision, local_dir=scratch, token=False,
+        source = Path(scratch) / key
+        snapshot_download(repo_id=repo, revision=revision, local_dir=source, token=False,
                           allow_patterns=["*.json", "*.txt", "model.bin"], max_workers=3)
-        source = Path(scratch)
         if not all((source / name).is_file() for name in FILES):
             raise RuntimeError("Whisper snapshot is missing required artifacts.")
-        target.mkdir(exist_ok=True)
-        for file in source.iterdir():
-            if file.is_file():
-                shutil.move(str(file), target / file.name)
+        install(source, target)
 
 
 def vosk(key: str, root: Path):
-    if (root / key / "am" / "final.mdl").is_file():
+    if all((root / key / name).is_file() for name in VOSK_FILES):
         return
     with tempfile.TemporaryDirectory(dir=root) as scratch:
         zip_path = Path(scratch) / "vosk.zip"
@@ -58,7 +64,10 @@ def vosk(key: str, root: Path):
                 if local.is_absolute() or ".." in local.parts or not local.parts or local.parts[0] != key:
                     raise RuntimeError("Invalid model archive path.")
             archive.extractall(scratch)
-        shutil.move(str(Path(scratch) / key), root / key)
+        source = Path(scratch) / key
+        if not all((source / name).is_file() for name in VOSK_FILES):
+            raise RuntimeError(f"Missing required artifacts for {key}.")
+        install(source, root / key)
 
 
 def main():
@@ -76,7 +85,8 @@ def main():
         jobs.extend((vosk, key) for key in VOSK)
     for loader, key in jobs:
         try:
-            loader(key, args.cache)
+            with FileLock(str(args.cache / f".{key}.lock"), timeout=1200):
+                loader(key, args.cache)
             print(f"Model available: {key}")
         except Exception as error:
             print(f"Model unavailable: {key}: {error}")

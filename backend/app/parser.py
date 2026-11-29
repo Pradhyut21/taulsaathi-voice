@@ -25,7 +25,7 @@ CUES = {
 }
 KG = set("kg kgs kg's kilo kilos kilogram kilograms ಕಿಲೋ ಕಿಲೊ ಕಿಲೋಗ್ರಾಂ किलो किलोग्राम".split())
 GRAM = set("g gram grams ಗ್ರಾಂ ग्राम".split())
-RUPEES = set("₹ rs inr rupee rupees ರೂಪಾಯಿ ರೂಪಾಯಿಗಳು रुपये रुपए रुपया रूपये".split())
+RUPEES = set("₹ rs inr rupee rupees rupaya rupaye rupayi rupaiya rupaiye roopayi ರೂಪಾಯಿ ರೂಪಾಯಿಗಳು रुपये रुपए रुपया रूपये".split())
 PAISE = set("paise paisa ಪೈಸೆ पैसे पैसा".split())
 UNSUPPORTED = set("pound pounds lbs lb ounce ounces oz tonne ton tonnes litre liters litres meter".split())
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
@@ -62,15 +62,17 @@ HUNDREDS = {
         "ನೂರು ಇನ್ನೂರು ಮುನ್ನೂರು ನಾನೂರು ಐನೂರು ಆರುನೂರು ಏಳುನೂರು ಎಂಟುನೂರು ಒಂಬೈನೂರು".split(), 1)},
     "hundred": 100, "सौ": 100,
 }
-FRACTIONS = {"half": "0.5", "आधा": "0.5", "ಅರ್ಧ": "0.5", "डेढ़": "1.5", "ढाई": "2.5", "ಎರಡೂವರೆ": "2.5"}
+FRACTIONS = {"half": "0.5", "आधा": "0.5", "ಅರ್ಧ": "0.5", "डेढ़": "1.5", "dedh": "1.5",
+             "ढाई": "2.5", "dhai": "2.5", "dhaai": "2.5", "ಎರಡೂವರೆ": "2.5"}
 POINTS = {"point", "decimal", "dot", "दशमलव", "पॉइंट", "ಬಿಂದು", "ಪಾಯಿಂಟ್"}
 NEGATIVE = {"minus", "negative", "माइनस", "ಋಣ", "ಮೈನಸ್"}
-CONFIRM = {"confirm", "yes", "yes confirm", "haan confirm", "हाँ पक्का", "हाँ पुष्टि करें",
+CONFIRM = {"confirm", "yes", "yes confirm", "haan confirm", "haan pakka", "han pakka", "हाँ पक्का", "हाँ पुष्टि करें",
            "पक्का", "सही है पक्का", "ಹೌದು ಖಚಿತಪಡಿಸಿ", "ಖಚಿತಪಡಿಸಿ", "ಹೌದು"}
 CANCEL = {"cancel", "cancel transaction", "रद्द करें", "रद्द", "ರದ್ದು ಮಾಡಿ", "ರದ್ದು"}
 REPLAY = {"repeat", "listen again", "फिर बोलें", "ಮತ್ತೆ ಹೇಳಿ"}
 REJECT = {"no", "wrong", "nahi", "नहीं", "ಇಲ್ಲ", "illa", "ತಪ್ಪು"}
-NO_TARE = {"no container", "no tare", "no dabba", "without container", "डब्बा नहीं", "ಡಬ್ಬಾ ಇಲ್ಲ"}
+NO_TARE = {"no container", "no tare", "no dabba", "no box", "without container", "dabba nahi", "dabba nahin",
+           "dibba nahi", "dabba illa", "डब्बा नहीं", "डिब्बा नहीं", "ಡಬ್ಬಾ ಇಲ್ಲ", "ಡಬ್ಬ ಇಲ್ಲ"}
 CORRECT = {"change", "correct", "correction", "instead", "बदलो", "सुधार", "ಬದಲಿಸಿ"}
 ALTERNATIVES = {"or", "versus", "vs", "या", "ಅಥವಾ"}
 EXTRA_WORDS = {"and", "not", "please", "later", "per", "for", "only", "instead", "और", "नहीं", "ಮತ್ತು", "ಅಲ್ಲ"}
@@ -171,14 +173,12 @@ def parse(text: str, active: str | None = None, *, digits_mode: bool = False) ->
         if phrase in phrases:
             result.intent = intent
             return result
-    if phrase in NO_TARE:
-        result.values["tare"] = 0
-        result.units["tare"] = "kg"
-        return result
     if not words:
         return result
 
-    rejecting = any(word in REJECT or word in CORRECT for word in words)
+    zero_tare = {i for i in range(len(words) - 1) if " ".join(words[i:i + 2]) in NO_TARE}
+    rejecting = any(word in REJECT or word in CORRECT for i, word in enumerate(words)
+                    if i not in zero_tare and i - 1 not in zero_tare)
     default = active if active in NUMERIC_FIELDS else None
     material_candidate = "mixed scrap" if "mixed scrap" in phrase else None
     if "ಡಬ್ಬದ ಕಾಗದ" in phrase:
@@ -200,6 +200,12 @@ def parse(text: str, active: str | None = None, *, digits_mode: bool = False) ->
     i = 0
     while i < len(words):
         word = words[i]
+        if i in zero_tare:
+            candidates.setdefault("tare", []).append((0, "kg", " ".join(words[i:i + 2])))
+            cue = None
+            last_field = "tare"
+            i += 2
+            continue
         if word in ALTERNATIVES and last_field:
             cue = last_field
             i += 1
@@ -243,6 +249,15 @@ def parse(text: str, active: str | None = None, *, digits_mode: bool = False) ->
         else:
             scale = 1 if unit in GRAM | PAISE else (100 if field_name == "rate" else 1000)
             canonical_unit = "paise" if unit in PAISE else "rupees" if field_name == "rate" else "g" if unit in GRAM else "kg"
+            if after in KG | RUPEES and not digits_mode and number >= 0 and number == number.to_integral_value():
+                tail_start = end + 1
+                if words[tail_start:tail_start + 1] and words[tail_start] in {"and", "और", "ಮತ್ತು"}:
+                    tail_start += 1
+                tail, tail_end = number_at(words, tail_start, False)
+                lower_units = PAISE if field_name == "rate" else GRAM
+                if tail is not None and 0 <= tail < scale and tail_end < len(words) and words[tail_end] in lower_units:
+                    number += tail / scale
+                    end, after = tail_end, words[tail_end]
             try:
                 amount = scaled(number, scale, 1_000_000 if field_name == "rate" else 10_000_000)
                 candidates.setdefault(field_name, []).append((amount, canonical_unit, " ".join(words[i:end])))

@@ -5,6 +5,8 @@ from fastapi.testclient import TestClient
 from hypothesis import given, strategies as st
 from pypdf import PdfReader
 from io import BytesIO
+import sys
+from threading import Event
 import pytest
 
 from backend.app.config import Config
@@ -12,7 +14,7 @@ from backend.app.main import create_app
 from backend.app.money import calculate
 from backend.app.parser import parse
 from backend.app.scenarios import SCENARIOS
-from backend.app.speech import Recognition, compare
+from backend.app.speech import PRIMARY_FILES, Recognition, Speech, compare
 
 GOLDEN = "Paper 25 kilo, dappa 2 kilo, rate 20 rupees."
 
@@ -117,6 +119,30 @@ def test_transcript_retention_and_demo_isolation(client):
     assert client.get("/api/transactions/" + item["id"]).json()["transcript"] == GOLDEN
 
 
+@pytest.mark.parametrize(("phrase", "values"), [
+    ("Paper 3 kilo 200 grams, no container, twenty rupees fifty paise",
+     {"material": "paper", "gross": 3200, "tare": 0, "rate": 2050}),
+    ("Plastic dhai kilo, dabba nahi, tees rupaye",
+     {"material": "plastic", "gross": 2500, "tare": 0, "rate": 3000}),
+    ("Paper ippattaidu kilo, ಡಬ್ಬಾ ಇಲ್ಲ, chalis rupayi",
+     {"material": "paper", "gross": 25000, "tare": 0, "rate": 4000}),
+])
+def test_regional_aliases_and_compound_units(phrase, values):
+    received = parse(phrase)
+    assert received.values == values
+    assert received.issues == {}
+
+
+def test_compound_forms_preserve_conflicts_and_standalone_confirmation(client):
+    assert parse("3 kilo or 200 grams").observed["gross"] == [3000, 200]
+    assert parse("twenty rupees or fifty paise").observed["rate"] == [2000, 50]
+    assert parse("no container, container 2 kg").issues["tare"] == "conflict"
+    assert parse("haan pakka, rate tees rupaye").intent != "confirm"
+    tx = say(client, new(client, locale="hi"), "Plastic dhai kilo, dabba nahi, tees rupaye")
+    assert tx["calculation"]["total_paise"] == "7500"
+    assert say(client, reviewed(client, tx), "haan pakka")['state'] == "CONFIRMED"
+
+
 def test_missing_model_mode_and_provenance(client):
     tx = new(client, "live")
     assert call(client, tx, "utterance", text=GOLDEN).json()["error"]["code"] == "AUDIO_REQUIRED"
@@ -125,6 +151,42 @@ def test_missing_model_mode_and_provenance(client):
                            data={"revision": "0", "turn_token": turn}, files={"clip": ("x.wav", b"audio")})
     assert response.status_code == 503
     assert client.get("/api/transactions/" + tx["id"]).json()["state"] == "ERROR"
+
+
+def test_missing_model_installs_in_background_and_becomes_ready(tmp_path, monkeypatch):
+    config = Config(cache=tmp_path, image_models=tmp_path / "image", ffmpeg=sys.executable,
+                    model="base", auto_download_models=True, use_vosk=False)
+    speech = Speech(config)
+    download_started, finish_download, loaded = Event(), Event(), Event()
+    calls = []
+
+    def download(*options):
+        calls.append(options)
+        download_started.set()
+        assert finish_download.wait(5)
+        model = config.cache / config.model
+        model.mkdir()
+        for file in PRIMARY_FILES:
+            (model / file).touch()
+
+    def load(path):
+        assert path == config.cache / "base"
+        assert speech.status == "loading"
+        speech.status = "ready"
+        loaded.set()
+
+    monkeypatch.setattr(speech, "_download", download)
+    monkeypatch.setattr(speech, "_load", load)
+    speech.start()
+    try:
+        assert download_started.wait(5)
+        assert speech.capabilities()["stt"]["status"] == "downloading"
+        speech.start()
+    finally:
+        finish_download.set()
+    assert loaded.wait(5)
+    assert speech.status == "ready"
+    assert calls == [("--model", "base")]
 
 
 def test_late_audio_and_duplicate_turn(client):
