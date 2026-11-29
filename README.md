@@ -46,7 +46,7 @@ FastAPI serves the React app and stores transactions, revisions and confirmation
 
 ## Model recovery
 
-Compose serves the app while missing public models download in the background. The status chip shows **Downloading voice model…**, then **Loading voice model**. Guided and manual transactions work during startup. The downloader retries once and reuses complete models from disk on subsequent startups.
+Compose serves the app while missing public models download in the background. The status chip shows **Downloading voice model…**, then **Loading voice model**. Guided and manual transactions work during startup. The downloader retries once and reuses complete models from disk on subsequent startups. If the Vosk server fails, a pinned mirror provides the same archives, with SHA-256 checked before installation.
 
 For a deliberately offline, model-free startup, set both `PRELOAD_MODELS=false` and `AUTO_DOWNLOAD_MODELS=false`. If an automatic download fails, check **Settings**, or install the public weights and restart.
 

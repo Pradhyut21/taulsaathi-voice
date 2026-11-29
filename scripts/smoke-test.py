@@ -29,15 +29,21 @@ def main():
             time.sleep(1)
     assert b"<title>TaulSaathi Voice</title>" in get("/")
     if args.require_models:
+        previous_status = None
         for _ in range(120):
             capabilities = json.loads(get("/api/capabilities"))
             recognizer = capabilities["stt"]["status"]
             verifiers = capabilities["verifier"]["languages"]
+            status = (recognizer, verifiers["en"], verifiers["hi"])
+            if status != previous_status:
+                print(f"Local model status: Whisper={status[0]}, Vosk en={status[1]}, Vosk hi={status[2]}", flush=True)
+                previous_status = status
             if recognizer == "ready" and all(verifiers[locale] == "ready" for locale in ("en", "hi")):
                 assert capabilities["tts"]["status"] == "ready", capabilities
                 print("Local Whisper, Vosk (en and hi), and eSpeak are ready.")
                 break
-            if recognizer == "error" or any(verifiers[locale] == "error" for locale in ("en", "hi")):
+            failed = {"error", "missing", "disabled"}
+            if recognizer in failed or (recognizer == "ready" and any(state in failed for state in status[1:])):
                 raise RuntimeError(f"Local voice initialization failed: {capabilities}")
             time.sleep(10)
         else:
