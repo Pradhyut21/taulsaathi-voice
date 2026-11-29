@@ -16,11 +16,13 @@ No API keys, login, GPU or `.env` are required. The first image build needs the 
 
 ## Try it
 
-- **Live voice.** Select English, tap the microphone and say “Paper, twenty five kilos, container two kilos, rate twenty rupees.” The app reads back 23 kg net and ₹460. Say “No, rate eighteen, not twenty.” Check ₹414 and say “Confirm.” Open the receipt to see both revisions.
-- **Kannada-English.** “Paper ಇಪ್ಪತ್ತೈದು kilo, ಡಬ್ಬಾ ಎರಡು kilo, rate ಇಪ್ಪತ್ತು ರೂಪಾಯಿ.” After a complete Kannada readback, try “ಹೌದು, ಖಚಿತಪಡಿಸಿ.”
-- **Hindi-English.** “Plastic पंद्रह किलो, डब्बा एक किलो, rate तीस रुपये.” Expect ₹420 and try “हाँ, पक्का.”
+1. Open **Guided demo → Correct the rate**. Send the sample turns and review each readback. The total changes from ₹460 to ₹414 before the latest revision can be confirmed. Open the receipt to see both revisions.
+2. Try **Resolve ₹15 or ₹50**. Confirm stays disabled while the rate is unclear. Both scenarios are labelled as sample transcript input. Demo receipts appear in History when **Demo receipts** is enabled.
+
+- **Live voice rehearsal.** Select English and say “Paper, twenty five kilos, container two kilos, rate twenty rupees.” Check for 23 kg net and ₹460. Say “No, rate eighteen, not twenty.” Check ₹414 before saying “Confirm.” Real local recognition and a complete voice-confirmed receipt passed with synthetic English audio in the browser. Rehearse with the physical microphone before presenting.
+- **Kannada-English test phrase.** “Paper ಇಪ್ಪತ್ತೈದು kilo, ಡಬ್ಬಾ ಎರಡು kilo, rate ಇಪ್ಪತ್ತು ರೂಪಾಯಿ.” The reference transcript produces ₹460. End-to-end live Kannada recognition still needs verification.
+- **Hindi-English test phrase.** “Plastic पंद्रह किलो, डब्बा एक किलो, rate तीस रुपये.” The reference transcript produces ₹420. End-to-end live Hindi recognition still needs verification.
 - **Recorded audio.** Choose a sample or upload a short clip, play it, and select **Transcribe clip**. Samples are labeled synthetic and go through real ASR.
-- **Guided demo.** Choose a labeled simulation, send one sample turn at a time and review the rendered values. Try **Resolve ₹15 or ₹50** to see the confirmation lock. Demo receipts are visible only with **Demo receipts** enabled in History.
 
 Missing fields and conflicts prompt a specific question. Specify zero for a transaction without a container. If a live utterance fails, try a field at a time. Open **Settings** for the active speech provider and model.
 
