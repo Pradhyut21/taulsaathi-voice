@@ -14,3 +14,6 @@ Target length 2:45. Record the actual app at localhost, with microphone and assi
 | 2:30–2:45 | “We propose a four-week Bengaluru pilot with 30 collectors and dealers.” End on the tagline. |
 
 Before upload, check the tone switches, audio and captions. Confirm the file is at most 3:00 and choose public or unlisted visibility. Test the video address signed out before adding it to the repository and submission.
+# Submission recording
+
+Use the English voice workflow for the lead recording. Rehearse with a physical microphone and keep the original app readback. Add a regional live take only after its recordings pass `scripts/check-recorded.py`. Until then, label Kannada and Hindi as guided sample transcript input whenever they appear.
