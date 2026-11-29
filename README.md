@@ -26,7 +26,7 @@ No API keys, login, GPU or `.env` are required. The first image build needs the 
 
 Missing fields and conflicts prompt a specific question. Specify zero for a transaction without a container. If a live utterance fails, try a field at a time. Open **Settings** for the active speech provider and model.
 
-The human walkthrough has a [2:45 script and shot list](docs/demo-script.md). The [submission PDF](docs/pitch-deck.pdf) summarizes the working prototype and verified results. An [editable PowerPoint](docs/pitch-deck.pptx) is also available.
+The human walkthrough has a [2:45 script and shot list](docs/demo-script.md). The eight-slide pitch is available as a [selectable-text PDF](docs/pitch-deck.pdf) and an [editable PowerPoint](docs/pitch-deck.pptx).
 
 ## How the app verifies a transaction
 

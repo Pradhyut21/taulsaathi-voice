@@ -11,7 +11,7 @@
 | H7 | PASS | The shipped providers require no API key. The missing-model state was exercised and the labeled demo still worked. |
 | H8 | PASS | The local commits contain about 2,500 nonblank application lines across the Python and React source, excluding generated files, locks and tests. |
 | H9 | NOT TESTED | A 2:50 narrated preview shows the running Windows app with labelled guided inputs. Use the [demo script](demo-script.md) to capture live evidence, upload the video publicly or unlisted on YouTube, and test access signed out. |
-| H10 | PASS | [Seven-slide PDF](pitch-deck.pdf) rendered with selectable text. It covers the problem, workflow, prototype, architecture, running requirements and verification. The [proposed launch plan](launch-plan.md) is documented separately. |
+| H10 | PASS | [Eight-slide PDF](pitch-deck.pdf) rendered and its text was extracted, including the problem, solution, audience, estimate, voice dependencies, fallback and launch plan. |
 | H11 | PASS | The local app started with cached weights and Hugging Face offline mode enabled. A live hosting link is unnecessary. The Compose deployment still needs H3 evidence. |
 | H12 | PASS | [Dependency notices](../THIRD_PARTY_NOTICES.md) and [synthetic fixture license](../fixtures/audio/LICENSE.md) are included. |
 
