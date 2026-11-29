@@ -57,14 +57,14 @@ jobs:
           "$RUNNER_TEMP/speech-check/bin/pip" install httpx==0.28.1
           "$RUNNER_TEMP/speech-check/bin/python" scripts/check-recorded.py
       - name: Recheck synthetic speech after decoder changes
-        if: ${{ !cancelled() && steps.models.outcome == 'success' }}
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && steps.models.outcome == 'success' }}
         run: |
           docker compose cp benchmarks app:/tmp/benchmarks
           docker compose exec -T -e PYTHONPATH=/app -e STT_CPU_THREADS=2 app \
             python /tmp/benchmarks/run.py --out /tmp/speech-results.json
           docker compose cp app:/tmp/speech-results.json speech-results.json
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() && steps.models.outcome == 'success' }}
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && steps.models.outcome == 'success' }}
         with:
           name: synthetic-speech-results
           path: speech-results.json

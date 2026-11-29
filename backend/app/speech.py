@@ -21,8 +21,6 @@ PRIMARY_FILES = ("model.bin", "tokenizer.json", "config.json")
 VERIFIER_FILES = ("am/final.mdl", "graph/Gr.fst", "graph/HCLr.fst")
 INSTALLABLE_MODELS = {"small", "base", "kannada"}
 HOTWORDS = {
-    "en": "paper plastic iron glass copper aluminium cardboard gross container tare kilogram grams rate rupees paise "
-          "zero one two fifteen eighteen twenty twenty-five thirty fifty hundred",
     "hi": "paper plastic kilo rate डिब्बा वजन किलो ग्राम भाव रुपये पैसे कागज प्लास्टिक लोहा काँच "
           "शून्य एक दो पंद्रह अठारह बीस पच्चीस तीस चालीस पचास सौ dhai tees chalis rupaye",
     "kn": "paper plastic kilo rate ಕಾಗದ ಪ್ಲಾಸ್ಟಿಕ್ ಕಬ್ಬಿಣ ಗಾಜು ಒಟ್ಟು ಡಬ್ಬಾ ಕಿಲೋ ಗ್ರಾಂ ದರ ರೂಪಾಯಿ ಪೈಸೆ "
@@ -205,7 +203,7 @@ class Speech:
             try:
                 segments, _ = self.primary.transcribe(
                     audio, language=locale, task="transcribe", vad_filter=True, beam_size=3,
-                    temperature=0.0, hotwords=HOTWORDS.get(locale, HOTWORDS["en"]),
+                    temperature=0.0, hotwords=HOTWORDS.get(locale),
                     word_timestamps=True, condition_on_previous_text=False, max_new_tokens=96,
                     vad_parameters={"min_silence_duration_ms": 500},
                 )

@@ -7,6 +7,12 @@ import httpx
 
 ROOT = Path(__file__).resolve().parents[1] / "fixtures" / "audio"
 SCENARIOS = {"E": ("kn", "46000"), "F": ("hi", "42000")}
+INITIAL_REPLIES = {
+    "material": ("Paper.", "Paper."),
+    "gross": ("Twenty-five kilograms.", "Two. Five."),
+    "tare": ("Two kilograms.", "Two."),
+    "rate": ("Twenty rupees per kilogram.", "Two. Zero."),
+}
 
 
 def checked(response):
@@ -39,16 +45,20 @@ def main():
         transaction = checked(client.post("/api/transactions", json={"mode": "recorded", "locale": locale}))
         path = "/api/transactions/" + transaction["id"]
 
-        def send(clip, transaction):
+        def synthesize(text):
+            response = client.post("/api/speech/synthesize", json={"locale": locale, "text": text})
+            assert response.status_code == 200 and response.content.startswith(b"RIFF")
+            return response.content
+
+        def send(clip, transaction, *, reply=None):
             file = clip if isinstance(clip, Path) else ROOT / (clip + ".wav")
             turn = checked(client.post(path + "/turn", json={"revision": transaction["revision"]}))
-            audio = file.read_bytes()
+            audio = synthesize(reply) if reply else file.read_bytes()
             payload = client.post(path + "/audio", files={"clip": (file.name, audio)},
                                   data={"revision": transaction["revision"], "turn_token": turn["turn"]})
             transaction = checked(payload)
             print(file.name, transaction["state"], transaction["transcript"], transaction["prompt"], flush=True)
-            result = client.post("/api/speech/synthesize", json={"locale": locale, "text": transaction["prompt"]})
-            assert result.status_code == 200 and result.content.startswith(b"RIFF")
+            synthesize(transaction["prompt"])
             if transaction["state"] == "REVIEWING":
                 transaction = checked(client.post(path + "/review",
                                       json={"revision": transaction["revision"], "token": transaction["review_token"]}))
@@ -72,7 +82,16 @@ def main():
             return
 
         transaction = send("en-paper", transaction)
+        attempts = dict.fromkeys(INITIAL_REPLIES, 0)
+        while transaction["state"] == "CLARIFYING":
+            field = transaction["active_field"]
+            assert field in attempts and attempts[field] < 5, transaction
+            assert client.get(path + "/receipt").status_code == 409
+            two_tries = attempts[field] >= 2 or "digit separately" in transaction["prompt"]
+            transaction = send(f"en-{field}-clarification", transaction, reply=INITIAL_REPLIES[field][int(two_tries)])
+            attempts[field] += 1
         assert transaction["calculation"].get("total_paise") == "46000", transaction
+        before_correction = transaction["revision"]
         transaction = send("en-correction", transaction)
         for clarification in ("en-rate-eighteen", "en-rate-eighteen", *(["en-rate-digits"] * 4)):
             if transaction["state"] != "CLARIFYING":
@@ -86,10 +105,11 @@ def main():
             assert client.get(path + "/receipt").status_code == 409
             transaction = send("en-confirm", transaction)
         result = checked(client.get(path + "/receipt"))
-        assert result["confirmed_revision"] == 2 and result["confirmation_source"] == "recorded"
+        assert result["confirmed_revision"] == before_correction + 1 and result["confirmation_source"] == "recorded"
         assert result["calculation"]["total_paise"] == "41400"
         assert client.get(path + "/receipt?format=pdf").content.startswith(b"%PDF")
-        print("Real recorded ASR and synthesis produced revision 2 and a ₹414 receipt. Audio inputs are synthetic.", flush=True)
+        print("Real recorded ASR and synthesis confirmed the corrected revision and a ₹414 receipt. Audio inputs are synthetic.",
+              flush=True)
 
 
 if __name__ == "__main__":

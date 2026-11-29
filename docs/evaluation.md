@@ -19,3 +19,14 @@ To reproduce, install local models and eSpeak NG, then run `python benchmarks/ru
 ## Acceptance evidence
 
 See [submission-checklist.md](submission-checklist.md) for the build, browser, speech and submission checks. The benchmark is a development result and the pilot metrics are targets.
+
+## Regional decoder retest
+
+A [fresh Linux runner](https://github.com/Pradhyut21/taulsaathi-voice/actions/runs/46235879492) repeated the 30 synthetic cases using the same pinned `small` model, INT8, two CPU threads, temperature zero and vocabulary hints for Hindi and Kannada. The table reports those two locales. The baseline above used a different Windows host, so elapsed times from the two runs do not isolate the impact of decoder changes.
+
+| Locale | Clips | Material exact | Gross exact | Tare exact | Rate exact | Clarification candidates | p50 | p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hindi / Hindi-English | 10 | 2/3 | 3/5 | 0/3 | 2/8 | 9/10 | 3.16 s | 10.15 s |
+| Kannada / Kannada-English | 10 | 0/3 | 0/5 | 0/3 | 0/8 | 10/10 | 10.55 s | 15.65 s |
+
+Both guided reference cases produced their expected receipts, ₹460 for Kannada-English and ₹420 for Hindi-English. Neither mixed-language synthetic clip achieved a complete deal. Verification with human recordings remains pending. Use the two regional commands in the [README](../README.md) for separate deal and standalone confirmation clips. The CI workflow can repeat the 30-clip benchmark via **Run workflow**. The [raw retest artifact](speech-results-tuned.json) also includes the experimental English hints, which were removed from the shipped English path after the audio smoke test asked for extra clarification.
