@@ -34,6 +34,10 @@ jobs:
       - run: python scripts/smoke-test.py
       - run: docker compose restart app
       - run: python scripts/smoke-test.py --check-persistence
+      - name: Recover models on a cold runtime
+        run: |
+          PRELOAD_MODELS=false AUTO_DOWNLOAD_MODELS=true docker compose up --no-build --force-recreate --wait
+          python scripts/smoke-test.py --require-models
       - if: always()
         run: |
           docker compose logs
@@ -46,6 +50,20 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker compose up --build --wait
       - run: python scripts/smoke-test.py --require-models
+      - name: Verify English recorded speech through the container
+        run: |
+          docker compose cp scripts/check-recorded.py app:/app/scripts/check-recorded.py
+          docker compose exec -T app python scripts/check-recorded.py
+      - name: Recheck synthetic speech after decoder changes
+        run: |
+          docker compose cp benchmarks app:/tmp/benchmarks
+          docker compose exec -T -e PYTHONPATH=/app -e STT_CPU_THREADS=2 app \
+            python /tmp/benchmarks/run.py --out /tmp/speech-results.json
+          docker compose cp app:/tmp/speech-results.json speech-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-speech-results
+          path: speech-results.json
       - if: always()
         run: |
           docker compose logs
